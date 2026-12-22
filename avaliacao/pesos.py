@@ -5,12 +5,11 @@ Usa o modelo de EMBEDDING_MODEL, que tem de ser o mesmo da indexação.
 """
 import argparse
 import json
-import os
 from pathlib import Path
 
 import app.search as busca
 from app.db import connection
-from app.ingest import encode_texts, encoder
+from app.ingest import embedding_model_name, encode_texts, encoder
 
 from .avaliar import grupos
 from .gabarito import normal, perguntas
@@ -47,7 +46,7 @@ def main():
                 topo = sorted(nota, key=nota.get, reverse=True)[:10]
                 posicoes[peso].append(next((i for i, t in enumerate(topo, 1) if t in certos), None))
     n = len(posicoes[1])
-    r = {"modelo": os.getenv("EMBEDDING_MODEL", "padrão"), "arquivo": args.perguntas, "perguntas": n, "pesos": {
+    r = {"modelo": embedding_model_name(), "arquivo": args.perguntas, "perguntas": n, "pesos": {
         str(p): {**{f"recall@{k}": round(sum((x or 99) <= k for x in v) / n, 3) for k in (1, 3, 5, 8, 10)},
                  "mrr@10": round(sum(1 / x for x in v if x) / n, 3)} for p, v in posicoes.items()}}
     texto = json.dumps(r, ensure_ascii=False, indent=1)

@@ -1,0 +1,47 @@
+{
+ "modelo": "intfloat/multilingual-e5-small",
+ "arquivo": "perguntas-confirmacao.txt",
+ "perguntas": 45,
+ "pesos": {
+  "0": {
+   "recall@1": 0.289,
+   "recall@3": 0.511,
+   "recall@5": 0.556,
+   "recall@8": 0.644,
+   "recall@10": 0.667,
+   "mrr@10": 0.409
+  },
+  "0.1": {
+   "recall@1": 0.267,
+   "recall@3": 0.511,
+   "recall@5": 0.6,
+   "recall@8": 0.689,
+   "recall@10": 0.711,
+   "mrr@10": 0.411
+  },
+  "0.25": {
+   "recall@1": 0.244,
+   "recall@3": 0.4,
+   "recall@5": 0.622,
+   "recall@8": 0.667,
+   "recall@10": 0.689,
+   "mrr@10": 0.377
+  },
+  "0.5": {
+   "recall@1": 0.2,
+   "recall@3": 0.333,
+   "recall@5": 0.489,
+   "recall@8": 0.644,
+   "recall@10": 0.644,
+   "mrr@10": 0.315
+  },
+  "1": {
+   "recall@1": 0.2,
+   "recall@3": 0.289,
+   "recall@5": 0.444,
+   "recall@8": 0.556,
+   "recall@10": 0.667,
+   "mrr@10": 0.302
+  }
+ }
+}

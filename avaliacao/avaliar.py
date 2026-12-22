@@ -18,6 +18,7 @@ from itertools import groupby
 from pathlib import Path
 
 from app.db import connection
+from app.ingest import embedding_model_name
 from app.search import search
 
 from .gabarito import _ART, conferir, normal, perguntas
@@ -76,7 +77,7 @@ def avaliar(nome, arquivo="perguntas.txt"):
     return {
         "nome": nome, "arquivo": arquivo, "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "indice": {"leis": leis, "trechos": trechos, "com_vetor": vetores},
-        "modelo": os.getenv("EMBEDDING_MODEL", "padrão") if os.getenv("EMBEDDINGS_ENABLED") == "1" else None,
+        "modelo": embedding_model_name() if os.getenv("EMBEDDINGS_ENABLED") == "1" else None,
         "geral": resumo(itens), "so_no_indice": resumo([i for i in itens if i["no_indice"]]),
         "tempo_ms": {"p50": round(statistics.median(tempos)), "max": round(max(tempos))},
         "itens": itens,
