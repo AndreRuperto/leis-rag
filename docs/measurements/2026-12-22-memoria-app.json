@@ -1,0 +1,71 @@
+{
+ "quando": "2026-12-22T23:45:02+00:00",
+ "cpus": 2,
+ "variantes": {
+  "sem vetores": {
+   "parado": {
+    "anon_mb": 60,
+    "arquivo_mb": 22,
+    "pico_mb": 82
+   },
+   "primeira_busca_ms": 35,
+   "depois_de_102_buscas": {
+    "anon_mb": 61,
+    "arquivo_mb": 22,
+    "pico_mb": 83
+   },
+   "busca_ms": {
+    "p50": 43,
+    "max": 93
+   },
+   "qualidade": {
+    "perguntas.txt": {
+     "recall@5": 0.263,
+     "recall@10": 0.368,
+     "mrr@10": 0.142
+    },
+    "perguntas-confirmacao.txt": {
+     "recall@5": 0.156,
+     "recall@10": 0.2,
+     "mrr@10": 0.081
+    }
+   },
+   "imagem_mb": 296
+  },
+  "ONNX int8 no app": {
+   "parado": {
+    "anon_mb": 60,
+    "arquivo_mb": 22,
+    "pico_mb": 82
+   },
+   "primeira_busca_ms": 959,
+   "depois_de_102_buscas": {
+    "anon_mb": 251,
+    "arquivo_mb": 50,
+    "pico_mb": 371
+   },
+   "busca_ms": {
+    "p50": 74,
+    "max": 131
+   },
+   "qualidade": {
+    "perguntas.txt": {
+     "recall@5": 0.632,
+     "recall@10": 0.719,
+     "mrr@10": 0.476
+    },
+    "perguntas-confirmacao.txt": {
+     "recall@5": 0.578,
+     "recall@10": 0.711,
+     "mrr@10": 0.349
+    }
+   },
+   "imagem_mb": 751
+  }
+ },
+ "banco": {
+  "total_mb": 51,
+  "trechos_mb": 42,
+  "vetores": 7607
+ }
+}

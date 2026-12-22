@@ -21,6 +21,7 @@ artigo, não que aquele é o único artigo certo; 57 perguntas é pouco (uma per
 ```bash
 docker start leis-rag-aval   # ou: docker run -d --name leis-rag-aval -e POSTGRES_DB=leis -e POSTGRES_USER=leis -e POSTGRES_PASSWORD=leis_local -p 127.0.0.1:5433:5432 -v leis-rag-aval:/var/lib/postgresql/data pgvector/pgvector:pg16
 export DATABASE_URL=postgresql://leis:leis_local@127.0.0.1:5433/leis DATA_DIR=dados PYTHONUTF8=1 EMBEDDINGS_ENABLED=1
+python -m pip install -r app/requirements-embeddings.txt   # avaliacao/requirements.txt para outros modelos
 python -m avaliacao.indexar            # --force ao trocar EMBEDDING_MODEL: vetores de modelos diferentes não se misturam
 python -m avaliacao.avaliar --nome teste --json
 python -m avaliacao.pesos
@@ -51,7 +52,7 @@ As 45 perguntas já foram usadas para escolher: a próxima mudança precisa de p
 
 ## Memória e custo dos vetores no servidor (22/12/2026)
 Quanto custaria ligar a busca por significado no site. Contêiner Linux no PC com 2 CPUs (i5-12400F), 16 leis no banco,
-servidor do app, 102 perguntas por HTTP. Script: `python -m avaliacao.memoria`; bruto: `2026-12-22-memoria.json`.
+servidor do app, 102 perguntas por HTTP. Script: `avaliacao/memoria.py` no commit `47eb5d1ff44`; bruto: `2026-12-22-memoria.json`.
 
 | Versão | Memória própria | Com arquivos mapeados | Pico | 1ª busca | Busca p50 | Top 5 (57 / 45) | Imagem |
 |---|---|---|---|---|---|---|---|
@@ -78,3 +79,28 @@ Limites:
   é feito para processadores com VNNI: no do Railway, tempo e resultado podem mudar.
 - A conta não inclui CPU, tráfego nem a memória do Postgres. Não medimos o serviço dormindo nem a imagem que o `Dockerfile`
   gera hoje com `INSTALL_EMBEDDINGS=1`, que não pede o PyTorch só para CPU.
+
+## ONNX int8 dentro do app (22/12/2026)
+O app passou a usar o E5 pelo ONNX Runtime (`app/onnx_encoder.py`), ainda desligado por padrão. Mudou desde a medição acima:
+- `sentencepiece` no lugar de `tokenizers`: os mesmos tokens nos 7.607 trechos e nas 102 perguntas, com menos memória
+  (carregar o tokenizador custou 52 MB em vez de 294 MB). Só difere em texto com espaço no fim ou com marcadores do
+  modelo digitados, como `<s>`; o app já tira os espaços das pontas.
+- As leis também são indexadas com o int8. Regra escrita antes de medir: usar o int8 nas leis, a menos que ele perdesse
+  mais de 1 acerto no top 5 em algum dos dois conjuntos.
+
+| Leis indexadas com (pergunta sempre em int8) | Top 5 (57 / 45) | Top 10 (57 / 45) | MRR@10 (57 / 45) |
+|---|---|---|---|
+| Modelo normal (PyTorch) | 58% / 58% | 67% / 67% | 0,440 / 0,348 |
+| **int8 (adotado)** | 63% / 58% | 72% / 71% | 0,476 / 0,349 |
+
+Imagem do `Dockerfile`, mesmas condições de antes. Script: `python -m avaliacao.memoria`; bruto: `2026-12-22-memoria-app.json`.
+
+| Versão | Memória própria | Com arquivos mapeados | Pico | 1ª busca | Busca p50 | Imagem |
+|---|---|---|---|---|---|---|
+| Sem vetores (hoje) | 61 MB | 83 MB | 83 MB | 0,04 s | 43 ms | 0,30 GB |
+| ONNX int8 no app | 251 MB | 301 MB | 371 MB | 1,0 s | 74 ms | 0,75 GB |
+
+Custo a mais, na mesma conta (só memória, sempre ligado): US$ 1,9 a 2,2 por mês. Antes da troca do tokenizador eram US$ 4,2 a 4,6.
+Os limites da seção anterior continuam valendo. As perguntas são as mesmas já usadas para escolher o modelo, então servem
+para ver que nada piorou, não para provar que o int8 nas leis é melhor. Bruto da primeira tabela:
+`2026-12-22-onnx-leis-*.json` (`avaliar.py`, no Windows).

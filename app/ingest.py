@@ -124,13 +124,17 @@ def embedding_model_name():
 def encoder():
     if os.getenv("EMBEDDINGS_ENABLED", "0") != "1":
         return None
+    name = embedding_model_name()
     try:
+        if name == DEFAULT_EMBEDDING_MODEL:
+            from .onnx_encoder import OnnxE5
+            return OnnxE5()
         from sentence_transformers import SentenceTransformer
     except ImportError as exc:
-        raise RuntimeError(
-            "Para ativar embeddings, instale app/requirements-embeddings.txt"
-        ) from exc
-    return SentenceTransformer(embedding_model_name())
+        needed = ("app/requirements-embeddings.txt" if name == DEFAULT_EMBEDDING_MODEL
+                  else "avaliacao/requirements.txt")
+        raise RuntimeError(f"Para ativar embeddings com {name}, instale {needed}") from exc
+    return SentenceTransformer(name)
 
 
 def encode_texts(model, texts, kind):

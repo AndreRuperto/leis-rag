@@ -119,7 +119,7 @@ docker compose up --build -d
 docker compose run --rm api python -m app.ingest --path dados/constituicao.md --force --limit 1
 ~~~
 
-A primeira execução baixa o modelo de embeddings, exigindo memória e espaço. O container do banco já tem a extensão pgvector. Um índice ANN (HNSW) passa a ser importante quando o volume de trechos crescer; crie-o após dimensionar e importar o conjunto de dados.
+O modelo (multilingual-e5-small em ONNX int8, 118 MB) é baixado ao construir a imagem e não usa PyTorch. O servidor passa de cerca de 60 MB para 250 MB de memória; veja [docs/measurements](docs/measurements/README.md). Vetores gerados com outro modelo não se misturam com estes: reindexe com `--force`. O container do banco já tem a extensão pgvector. Um índice ANN (HNSW) passa a ser importante quando o volume de trechos crescer; crie-o após dimensionar e importar o conjunto de dados.
 
 ## Cuidados antes de publicar
 

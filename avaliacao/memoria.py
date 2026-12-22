@@ -1,6 +1,6 @@
-"""Mede memória, tempo e qualidade da busca em contêiner Linux, com e sem vetores. Só usa o banco local da avaliação.
+"""Mede memória, tempo e qualidade da imagem do app (Dockerfile), com e sem vetores. Só usa o banco local da avaliação.
 
-Precisa do contêiner leis-rag-aval ligado e indexado com o E5 (docs/measurements/README.md).
+Precisa do contêiner leis-rag-aval ligado e indexado (docs/measurements/README.md).
   python -m avaliacao.memoria --gravar docs/measurements/memoria.json
 """
 import argparse
@@ -14,15 +14,13 @@ from pathlib import Path
 
 from .gabarito import RAIZ, perguntas
 
-BANCO, CACHE, ARQUIVOS = "leis-rag-aval", "leis-rag-hf", ("perguntas.txt", "perguntas-confirmacao.txt")
-VARIANTES = {   # nome: (imagem, ambiente)
-    "sem vetores": ("base", {}),
-    "PyTorch (CPU)": ("torch", {"EMBEDDINGS_ENABLED": "1"}),
-    "ONNX fp32": ("onnx", {"EMBEDDINGS_ENABLED": "1", "ONNX_ARQUIVO": "onnx/model.onnx"}),
-    "ONNX int8": ("onnx", {"EMBEDDINGS_ENABLED": "1", "ONNX_ARQUIVO": "onnx/model_qint8_avx512_vnni.onnx"}),
+BANCO, ARQUIVOS = "leis-rag-aval", ("perguntas.txt", "perguntas-confirmacao.txt")
+VARIANTES = {   # nome: (INSTALL_EMBEDDINGS da imagem, ambiente)
+    "sem vetores": ("0", {}),
+    "ONNX int8 no app": ("1", {"EMBEDDINGS_ENABLED": "1"}),
 }
-SERVIDOR = ("import avaliacao.onnx_modelo as o, uvicorn; o.ligar(); "
-            "uvicorn.run('app.main:app', host='127.0.0.1', port=8000, log_level='warning')")
+# O mesmo servidor do Dockerfile, sem o "sh" na frente: o processo 1 precisa ser o do app para medir a memória.
+COMANDO = ("uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000", "--log-level", "warning")
 CLIENTE = """
 import json, sys, time, urllib.parse, urllib.request
 t = []
@@ -34,8 +32,6 @@ print(json.dumps(t))
 """
 QUALIDADE = """
 import json, sys
-import avaliacao.onnx_modelo as o
-o.ligar()
 from avaliacao.avaliar import avaliar
 print(json.dumps({a: {k: avaliar('x', a)['geral'][k] for k in ('recall@5', 'recall@10', 'mrr@10')} for a in sys.argv[1:]}))
 """
@@ -58,12 +54,11 @@ def memoria(nome):
 def medir(imagem, ambiente, cpus):
     nome = "leis-rag-memoria"
     subprocess.run(["docker", "rm", "-f", nome], capture_output=True)
-    env = {"DATABASE_URL": "postgresql://leis:leis_local@127.0.0.1:5432/leis", "DATA_DIR": "/srv/dados",
-           "HF_HOME": "/hf", "OMP_NUM_THREADS": str(cpus), **ambiente}
-    montar = [x for p in ("app", "avaliacao", "dados") for x in ("-v", f"{RAIZ / p}:/srv/{p}:ro")]
+    env = {"DATABASE_URL": "postgresql://leis:leis_local@127.0.0.1:5432/leis", "DATA_DIR": "/srv/dados", **ambiente}
+    montar = [x for p in ("avaliacao", "dados") for x in ("-v", f"{RAIZ / p}:/srv/{p}:ro")]
     docker("run", "-d", "--name", nome, "--network", f"container:{BANCO}", "--cpus", str(cpus), *montar,
-           "-v", f"{CACHE}:/hf", *[x for k, v in env.items() for x in ("-e", f"{k}={v}")],
-           f"leis-rag-memoria:{imagem}", "python", "-c", SERVIDOR)
+           *[x for k, v in env.items() for x in ("-e", f"{k}={v}")],
+           f"leis-rag-memoria:{imagem}", *COMANDO)
     try:
         for _ in range(60):
             if subprocess.run(["docker", "exec", nome, "python", "-c",
@@ -95,10 +90,10 @@ def main():
     banco, trechos, vetores = docker("exec", BANCO, "psql", "-U", "leis", "-d", "leis", "-Atc", sql).split("|")
     saida["banco"] = {"total_mb": round(int(banco) / 1e6), "trechos_mb": round(int(trechos) / 1e6), "vetores": int(vetores)}
     for imagem in dict.fromkeys(v[0] for v in VARIANTES.values()):
-        docker("build", "-q", "-f", str(RAIZ / "avaliacao/memoria.Dockerfile"), "--build-arg", f"VARIANTE={imagem}",
+        docker("build", "-q", "--build-arg", f"INSTALL_EMBEDDINGS={imagem}",
                "-t", f"leis-rag-memoria:{imagem}", str(RAIZ))
     for nome, (imagem, ambiente) in VARIANTES.items():
-        medir(imagem, ambiente, args.cpus)   # descartada: baixa o modelo e aquece o cache de disco
+        medir(imagem, ambiente, args.cpus)   # descartada: aquece o cache de disco
         r = saida["variantes"][nome] = medir(imagem, ambiente, args.cpus)
         r["imagem_mb"] = round(int(docker("image", "inspect", "-f", "{{.Size}}", f"leis-rag-memoria:{imagem}")) / 1e6)
         print(nome, json.dumps(r, ensure_ascii=False), flush=True)
