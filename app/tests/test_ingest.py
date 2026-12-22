@@ -60,3 +60,10 @@ def test_long_article_is_not_dropped():
 
 def test_empty_text():
     assert split_passages("") == []
+
+
+def test_article_number_above_999_keeps_full_label():
+    body = "**Art. 999.** A.\n\n**Art. 1.000.** B.\n\n**Art. 1.015-A.** C.\n\n**Art. 1.829** D."
+    assert [label for label, _ in split_passages(body)] == [
+        "Art. 999", "Art. 1.000", "Art. 1.015-A", "Art. 1.829"
+    ]

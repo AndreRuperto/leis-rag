@@ -1,0 +1,18 @@
+{
+ "CF": "dados/constituicao.md",
+ "CDC": "dados/federal/leis-ordinarias/1990/lei-8078-1990-09-11.md",
+ "CC": "dados/federal/leis-ordinarias/2002/lei-10406-2002-01-10.md",
+ "CPC": "dados/federal/leis-ordinarias/2015/lei-13105-2015-03-16.md",
+ "CLT": "dados/federal/decretos-lei/1943/del-5452-1943-05-01.md",
+ "CP": "dados/federal/decretos-lei/1940/del-2848-1940-12-07.md",
+ "CPP": "dados/federal/decretos-lei/1941/del-3689-1941-10-03.md",
+ "ECA": "dados/federal/leis-ordinarias/1990/lei-8069-1990-07-13.md",
+ "LMP": "dados/federal/leis-ordinarias/2006/lei-11340-2006-08-07.md",
+ "LGPD": "dados/federal/leis-ordinarias/2018/lei-13709-2018-08-14.md",
+ "SERV": "dados/federal/leis-ordinarias/1990/lei-8112-1990-12-11.md",
+ "INQ": "dados/federal/leis-ordinarias/1991/lei-8245-1991-10-18.md",
+ "CTB": "dados/federal/leis-ordinarias/1997/lei-9503-1997-09-23.md",
+ "JEC": "dados/federal/leis-ordinarias/1995/lei-9099-1995-09-26.md",
+ "IDOSO": "dados/federal/leis-ordinarias/2003/lei-10741-2003-10-01.md",
+ "PREV": "dados/federal/leis-ordinarias/1991/lei-8213-1991-07-24.md"
+}

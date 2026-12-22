@@ -1,0 +1,46 @@
+{
+ "modelo": "intfloat/multilingual-e5-small",
+ "perguntas": 57,
+ "pesos": {
+  "0": {
+   "recall@1": 0.246,
+   "recall@3": 0.421,
+   "recall@5": 0.526,
+   "recall@8": 0.614,
+   "recall@10": 0.632,
+   "mrr@10": 0.352
+  },
+  "0.1": {
+   "recall@1": 0.316,
+   "recall@3": 0.561,
+   "recall@5": 0.596,
+   "recall@8": 0.649,
+   "recall@10": 0.649,
+   "mrr@10": 0.43
+  },
+  "0.25": {
+   "recall@1": 0.351,
+   "recall@3": 0.544,
+   "recall@5": 0.596,
+   "recall@8": 0.649,
+   "recall@10": 0.667,
+   "mrr@10": 0.456
+  },
+  "0.5": {
+   "recall@1": 0.316,
+   "recall@3": 0.456,
+   "recall@5": 0.544,
+   "recall@8": 0.649,
+   "recall@10": 0.667,
+   "mrr@10": 0.421
+  },
+  "1": {
+   "recall@1": 0.281,
+   "recall@3": 0.456,
+   "recall@5": 0.491,
+   "recall@8": 0.614,
+   "recall@10": 0.649,
+   "mrr@10": 0.392
+  }
+ }
+}
