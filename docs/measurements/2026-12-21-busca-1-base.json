@@ -1,0 +1,557 @@
+{
+ "nome": "1 base: só a Constituição, por palavras (igual à produção)",
+ "quando": "2026-12-22T02:09:55+00:00",
+ "indice": {
+  "leis": 1,
+  "trechos": 467,
+  "com_vetor": 0
+ },
+ "modelo": null,
+ "geral": {
+  "perguntas": 57,
+  "recall@1": 0.088,
+  "recall@3": 0.123,
+  "recall@5": 0.14,
+  "recall@8": 0.14,
+  "recall@10": 0.14,
+  "mrr@10": 0.107
+ },
+ "so_no_indice": {
+  "perguntas": 11,
+  "recall@1": 0.455,
+  "recall@3": 0.636,
+  "recall@5": 0.727,
+  "recall@8": 0.727,
+  "recall@10": 0.727,
+  "mrr@10": 0.553
+ },
+ "tempo_ms": {
+  "p50": 16,
+  "max": 24
+ },
+ "itens": [
+  {
+   "pergunta": "quem pode votar com 16 anos",
+   "gabarito": [
+    "CF 14"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 14"
+  },
+  {
+   "pergunta": "a polícia pode entrar na minha casa sem mandado",
+   "gabarito": [
+    "CF 5"
+   ],
+   "no_indice": true,
+   "posicao": 3,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 144"
+  },
+  {
+   "pergunta": "o patrão pode diminuir meu salário",
+   "gabarito": [
+    "CF 7"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 37"
+  },
+  {
+   "pergunta": "o governo é obrigado a me dar atendimento de saúde",
+   "gabarito": [
+    "CF 196"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 198"
+  },
+  {
+   "pergunta": "qual a idade mínima para ser presidente",
+   "gabarito": [
+    "CF 14"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "quem tem direito às terras indígenas",
+   "gabarito": [
+    "CF 231"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 231"
+  },
+  {
+   "pergunta": "posso devolver compra feita pela internet",
+   "gabarito": [
+    "CDC 49"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 35"
+  },
+  {
+   "pergunta": "quanto tempo a loja tem para consertar um produto com defeito",
+   "gabarito": [
+    "CDC 18"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 159"
+  },
+  {
+   "pergunta": "até quando posso reclamar de um produto que veio com problema",
+   "gabarito": [
+    "CDC 26"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 159"
+  },
+  {
+   "pergunta": "me cobraram um valor a mais, recebo em dobro",
+   "gabarito": [
+    "CDC 42"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 97 (parte 3)"
+  },
+  {
+   "pergunta": "por quanto tempo meu nome pode ficar sujo",
+   "gabarito": [
+    "CDC 43"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 37"
+  },
+  {
+   "pergunta": "a loja pode me obrigar a levar outro produto junto",
+   "gabarito": [
+    "CDC 39"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 37"
+  },
+  {
+   "pergunta": "o que é propaganda enganosa",
+   "gabarito": [
+    "CDC 37"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 220"
+  },
+  {
+   "pergunta": "quantos dias de férias o trabalhador tem",
+   "gabarito": [
+    "CLT 130"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 7º"
+  },
+  {
+   "pergunta": "o que acontece se eu for demitida grávida",
+   "gabarito": [
+    "CLT 391-A",
+    "CF 10"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 8º"
+  },
+  {
+   "pergunta": "por quais motivos posso ser mandado embora por justa causa",
+   "gabarito": [
+    "CLT 482"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 109"
+  },
+  {
+   "pergunta": "quanto a empresa paga pela hora extra",
+   "gabarito": [
+    "CLT 59",
+    "CF 7"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 7º"
+  },
+  {
+   "pergunta": "quanto tempo de almoço eu tenho direito no trabalho",
+   "gabarito": [
+    "CLT 71"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 7º"
+  },
+  {
+   "pergunta": "posso vender parte das minhas férias",
+   "gabarito": [
+    "CLT 143"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 17"
+  },
+  {
+   "pergunta": "em quanto tempo a empresa tem que pagar a rescisão",
+   "gabarito": [
+    "CLT 477"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "posso faltar no trabalho para casar sem perder o dia",
+   "gabarito": [
+    "CLT 473"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 7º"
+  },
+  {
+   "pergunta": "quem trabalha de madrugada ganha mais",
+   "gabarito": [
+    "CLT 73",
+    "CF 7"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 7º"
+  },
+  {
+   "pergunta": "bati no carro de outra pessoa, sou obrigado a pagar o conserto",
+   "gabarito": [
+    "CC 927",
+    "CC 186"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 107-A"
+  },
+  {
+   "pergunta": "com quantos anos a pessoa vira maior de idade",
+   "gabarito": [
+    "CC 5"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "quem fica com a herança quando não tem testamento",
+   "gabarito": [
+    "CC 1.829"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 120"
+  },
+  {
+   "pergunta": "quem pode pedir pensão alimentícia",
+   "gabarito": [
+    "CC 1.694",
+    "CC 1.696"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 37"
+  },
+  {
+   "pergunta": "depois de quantos anos morando num terreno ele passa a ser meu",
+   "gabarito": [
+    "CC 1.238"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "o cachorro do vizinho me mordeu, quem paga",
+   "gabarito": [
+    "CC 936"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 107-A"
+  },
+  {
+   "pergunta": "o que fazer com vizinho que faz barulho",
+   "gabarito": [
+    "CC 1.277"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 100"
+  },
+  {
+   "pergunta": "quantos dias tenho para me defender num processo",
+   "gabarito": [
+    "CPC 335"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 136"
+  },
+  {
+   "pergunta": "meu salário pode ser penhorado por dívida",
+   "gabarito": [
+    "CPC 833"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 116 (parte 2)"
+  },
+  {
+   "pergunta": "quem não paga pensão vai preso",
+   "gabarito": [
+    "CPC 528"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 107-A"
+  },
+  {
+   "pergunta": "não tenho dinheiro para pagar o processo, e agora",
+   "gabarito": [
+    "CPC 98"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 107-A"
+  },
+  {
+   "pergunta": "posso reagir se alguém me atacar",
+   "gabarito": [
+    "CP 25"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 14"
+  },
+  {
+   "pergunta": "qual a pena para quem furta",
+   "gabarito": [
+    "CP 155"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 5º (parte 2)"
+  },
+  {
+   "pergunta": "qual a pena para assalto com ameaça",
+   "gabarito": [
+    "CP 157"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 5º (parte 2)"
+  },
+  {
+   "pergunta": "inventaram que eu cometi um crime, isso é crime",
+   "gabarito": [
+    "CP 138"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 5º (parte 2)"
+  },
+  {
+   "pergunta": "caí num golpe, qual crime é esse",
+   "gabarito": [
+    "CP 171"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 5º (parte 2)"
+  },
+  {
+   "pergunta": "menor de idade pode ser condenado como adulto",
+   "gabarito": [
+    "CP 27",
+    "CF 228"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "prazo para o preso ser levado ao juiz",
+   "gabarito": [
+    "CPP 310",
+    "CPP 287"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 93"
+  },
+  {
+   "pergunta": "quando o juiz pode decretar prisão preventiva",
+   "gabarito": [
+    "CPP 312"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 103-B"
+  },
+  {
+   "pergunta": "uma pessoa comum pode prender um ladrão em flagrante",
+   "gabarito": [
+    "CPP 301"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 37"
+  },
+  {
+   "pergunta": "até que idade a pessoa é considerada criança",
+   "gabarito": [
+    "ECA 2"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "qual a idade mínima para adotar uma criança",
+   "gabarito": [
+    "ECA 42"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "quanto tempo no máximo um adolescente pode ficar internado",
+   "gabarito": [
+    "ECA 121"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "a justiça pode tirar o marido agressor de casa",
+   "gabarito": [
+    "LMP 22"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 37"
+  },
+  {
+   "pergunta": "xingar e humilhar a esposa conta como violência doméstica",
+   "gabarito": [
+    "LMP 7"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 71"
+  },
+  {
+   "pergunta": "posso pedir para uma empresa apagar meus dados",
+   "gabarito": [
+    "LGPD 18"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 60"
+  },
+  {
+   "pergunta": "o que são dados pessoais sensíveis",
+   "gabarito": [
+    "LGPD 5"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 60"
+  },
+  {
+   "pergunta": "quanto tempo dura o estágio probatório do servidor",
+   "gabarito": [
+    "SERV 20"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  },
+  {
+   "pergunta": "pago multa se eu sair do aluguel antes do fim do contrato",
+   "gabarito": [
+    "INQ 4"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 107-A"
+  },
+  {
+   "pergunta": "quantos meses de caução o dono pode cobrar no aluguel",
+   "gabarito": [
+    "INQ 38"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 167-A"
+  },
+  {
+   "pergunta": "o que acontece com quem dirige bêbado",
+   "gabarito": [
+    "CTB 165",
+    "CTB 306"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 213"
+  },
+  {
+   "pergunta": "o que preciso para tirar carteira de motorista",
+   "gabarito": [
+    "CTB 140"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 116 (parte 2)"
+  },
+  {
+   "pergunta": "posso entrar com processo pequeno sem advogado",
+   "gabarito": [
+    "JEC 9"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 130-A"
+  },
+  {
+   "pergunta": "idoso anda de ônibus de graça",
+   "gabarito": [
+    "IDOSO 39",
+    "CF 230"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 230"
+  },
+  {
+   "pergunta": "quem recebe a pensão quando o segurado do INSS morre",
+   "gabarito": [
+    "PREV 16",
+    "PREV 74"
+   ],
+   "no_indice": false,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 195"
+  }
+ ]
+}
