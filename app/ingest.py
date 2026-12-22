@@ -21,6 +21,8 @@ ARTICLE = re.compile(
 HEADING = re.compile(r"(?m)^#{1,4}\s+.+$")
 HEADER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
 MAX_PASSAGE = 5000
+# Escolha medida em docs/measurements/README.md. Trocar de modelo exige reindexar com --force.
+DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
 SKIP_NAMES = {"README.md", "COBERTURA.md", "PROGRESSO.md"}
 
 
@@ -115,6 +117,10 @@ def parse_document(content, relative_path):
     }
 
 
+def embedding_model_name():
+    return os.getenv("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL
+
+
 def encoder():
     if os.getenv("EMBEDDINGS_ENABLED", "0") != "1":
         return None
@@ -124,15 +130,12 @@ def encoder():
         raise RuntimeError(
             "Para ativar embeddings, instale app/requirements-embeddings.txt"
         ) from exc
-    model = os.getenv(
-        "EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    )
-    return SentenceTransformer(model)
+    return SentenceTransformer(embedding_model_name())
 
 
 def encode_texts(model, texts, kind):
     """Gera vetores. A família E5 foi treinada com os prefixos "query: " e "passage: "."""
-    if "e5" in os.getenv("EMBEDDING_MODEL", "").lower():
+    if "e5" in embedding_model_name().lower():
         texts = [f"{kind}: {text}" for text in texts]
     return model.encode(texts, show_progress_bar=False, normalize_embeddings=True)
 
