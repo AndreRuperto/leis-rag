@@ -1,0 +1,131 @@
+{
+ "quando": "2026-12-22T22:01:12+00:00",
+ "cpus": 2,
+ "variantes": {
+  "sem vetores": {
+   "parado": {
+    "anon_mb": 60,
+    "arquivo_mb": 22,
+    "pico_mb": 82
+   },
+   "primeira_busca_ms": 26,
+   "depois_de_102_buscas": {
+    "anon_mb": 61,
+    "arquivo_mb": 22,
+    "pico_mb": 83
+   },
+   "busca_ms": {
+    "p50": 37,
+    "max": 83
+   },
+   "qualidade": {
+    "perguntas.txt": {
+     "recall@5": 0.263,
+     "recall@10": 0.368,
+     "mrr@10": 0.142
+    },
+    "perguntas-confirmacao.txt": {
+     "recall@5": 0.156,
+     "recall@10": 0.2,
+     "mrr@10": 0.081
+    }
+   },
+   "imagem_mb": 294
+  },
+  "PyTorch (CPU)": {
+   "parado": {
+    "anon_mb": 63,
+    "arquivo_mb": 22,
+    "pico_mb": 85
+   },
+   "primeira_busca_ms": 9749,
+   "depois_de_102_buscas": {
+    "anon_mb": 719,
+    "arquivo_mb": 239,
+    "pico_mb": 958
+   },
+   "busca_ms": {
+    "p50": 84,
+    "max": 149
+   },
+   "qualidade": {
+    "perguntas.txt": {
+     "recall@5": 0.596,
+     "recall@10": 0.667,
+     "mrr@10": 0.456
+    },
+    "perguntas-confirmacao.txt": {
+     "recall@5": 0.622,
+     "recall@10": 0.689,
+     "mrr@10": 0.377
+    }
+   },
+   "imagem_mb": 2220
+  },
+  "ONNX fp32": {
+   "parado": {
+    "anon_mb": 60,
+    "arquivo_mb": 22,
+    "pico_mb": 82
+   },
+   "primeira_busca_ms": 2532,
+   "depois_de_102_buscas": {
+    "anon_mb": 871,
+    "arquivo_mb": 55,
+    "pico_mb": 1231
+   },
+   "busca_ms": {
+    "p50": 93,
+    "max": 162
+   },
+   "qualidade": {
+    "perguntas.txt": {
+     "recall@5": 0.596,
+     "recall@10": 0.667,
+     "mrr@10": 0.456
+    },
+    "perguntas-confirmacao.txt": {
+     "recall@5": 0.622,
+     "recall@10": 0.689,
+     "mrr@10": 0.377
+    }
+   },
+   "imagem_mb": 550
+  },
+  "ONNX int8": {
+   "parado": {
+    "anon_mb": 60,
+    "arquivo_mb": 22,
+    "pico_mb": 82
+   },
+   "primeira_busca_ms": 1332,
+   "depois_de_102_buscas": {
+    "anon_mb": 494,
+    "arquivo_mb": 55,
+    "pico_mb": 621
+   },
+   "busca_ms": {
+    "p50": 74,
+    "max": 136
+   },
+   "qualidade": {
+    "perguntas.txt": {
+     "recall@5": 0.579,
+     "recall@10": 0.667,
+     "mrr@10": 0.44
+    },
+    "perguntas-confirmacao.txt": {
+     "recall@5": 0.578,
+     "recall@10": 0.667,
+     "mrr@10": 0.348
+    }
+   },
+   "imagem_mb": 550
+  }
+ },
+ "banco": {
+  "total_mb": 46,
+  "trechos_mb": 37,
+  "vetores": 7607
+ }
+}

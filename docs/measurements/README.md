@@ -48,3 +48,33 @@ app (`avaliar.py`). Os dois desempatam de forma diferente, por isso `pesos.py` p
 
 Os pesos 0 e 0,1 tiveram MRR um pouco maior no E5 (0,41), mas não eram candidatos na regra. Não foram adotados.
 As 45 perguntas já foram usadas para escolher: a próxima mudança precisa de perguntas novas outra vez.
+
+## Memória e custo dos vetores no servidor (22/12/2026)
+Quanto custaria ligar a busca por significado no site. Contêiner Linux no PC com 2 CPUs (i5-12400F), 16 leis no banco,
+servidor do app, 102 perguntas por HTTP. Script: `python -m avaliacao.memoria`; bruto: `2026-12-22-memoria.json`.
+
+| Versão | Memória própria | Com arquivos mapeados | Pico | 1ª busca | Busca p50 | Top 5 (57 / 45) | Imagem |
+|---|---|---|---|---|---|---|---|
+| Sem vetores (hoje) | 61 MB | 83 MB | 83 MB | 0,03 s | 37 ms | 26% / 16% | 0,29 GB |
+| PyTorch (CPU) | 719 MB | 958 MB | 958 MB | 9,7 s | 84 ms | 60% / 62% | 2,22 GB |
+| ONNX fp32 | 871 MB | 926 MB | 1.231 MB | 2,5 s | 93 ms | 60% / 62% | 0,55 GB |
+| ONNX int8 | 494 MB | 549 MB | 621 MB | 1,3 s | 74 ms | 58% / 58% | 0,55 GB |
+
+Custo a mais por mês com o serviço sempre ligado, só de memória, a US$ 10 por GB (preço em
+https://docs.railway.com/reference/pricing/plans, lido em 22/12/2026). A faixa vai da memória própria à memória com arquivos
+mapeados, porque não sabemos qual delas o Railway cobra:
+
+| Versão | A mais que hoje |
+|---|---|
+| ONNX int8 | US$ 4,2 a 4,6 |
+| PyTorch (CPU) | US$ 6,4 a 8,5 |
+| ONNX fp32 | US$ 7,9 a 8,2 |
+
+O banco com as 16 leis e os vetores ocupa 46 MB. O servidor só calcula o vetor da pergunta: os das leis podem ser gerados no PC.
+
+Limites:
+- Uma rodada por versão, depois de uma descartada para aquecer. Uma busca por vez, sem carga simultânea.
+- O int8 perde 1 acerto no top 5 em 57 perguntas e 2 em 45. As leis foram indexadas com o modelo normal (PyTorch), e o arquivo
+  é feito para processadores com VNNI: no do Railway, tempo e resultado podem mudar.
+- A conta não inclui CPU, tráfego nem a memória do Postgres. Não medimos o serviço dormindo nem a imagem que o `Dockerfile`
+  gera hoje com `INSTALL_EMBEDDINGS=1`, que não pede o PyTorch só para CPU.
