@@ -42,12 +42,12 @@ def grupos(conn, path):
     return saida
 
 
-def avaliar(nome):
+def avaliar(nome, arquivo="perguntas.txt"):
     with connection() as conn:
         leis, trechos, vetores = conn.execute(
             "SELECT (SELECT count(*) FROM laws), count(*), count(embedding) FROM passages").fetchone()
         cache, itens = {}, []
-        for p in perguntas():
+        for p in perguntas(arquivo):
             ids = set()
             for a in p["aceitos"]:
                 if a["path"] not in cache:
@@ -74,7 +74,7 @@ def avaliar(nome):
                 **{f"recall@{k}": round(sum((i["posicao"] or 99) <= k for i in lista) / n, 3) for k in KS},
                 "mrr@10": round(sum(1 / i["posicao"] for i in lista if i["posicao"]) / n, 3)} if n else None
     return {
-        "nome": nome, "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "nome": nome, "arquivo": arquivo, "quando": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "indice": {"leis": leis, "trechos": trechos, "com_vetor": vetores},
         "modelo": os.getenv("EMBEDDING_MODEL", "padrão") if os.getenv("EMBEDDINGS_ENABLED") == "1" else None,
         "geral": resumo(itens), "so_no_indice": resumo([i for i in itens if i["no_indice"]]),
@@ -88,10 +88,11 @@ def main():
     ap.add_argument("--nome", default="medicao", help="nome desta configuração")
     ap.add_argument("--json", action="store_true", help="imprime o resultado inteiro em JSON")
     ap.add_argument("--gravar", type=Path, help="grava o JSON neste arquivo")
+    ap.add_argument("--perguntas", default="perguntas.txt", help="arquivo de perguntas em avaliacao/")
     args = ap.parse_args()
-    if erros := conferir():
+    if erros := conferir(args.perguntas):
         sys.exit("Gabarito não bate com o texto da lei:\n" + "\n".join(erros))
-    r = avaliar(args.nome)
+    r = avaliar(args.nome, args.perguntas)
     texto = json.dumps(r, ensure_ascii=False, indent=1)
     if args.gravar:
         args.gravar.parent.mkdir(parents=True, exist_ok=True)

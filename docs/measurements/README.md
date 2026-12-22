@@ -25,3 +25,10 @@ python -m avaliacao.indexar            # --force ao trocar EMBEDDING_MODEL: veto
 python -m avaliacao.avaliar --nome teste --json
 python -m avaliacao.pesos
 ```
+
+## Confirmação com perguntas novas (regra escrita antes de medir, 22/12/2026)
+45 perguntas em `avaliacao/perguntas-confirmacao.txt`, escritas sem rodar nenhuma busca com elas.
+
+Candidatos: MiniLM ou E5, com as palavras pesando 1 (hoje) ou 0,25. Regra: vence o maior top 5 nas perguntas novas;
+empate de até uma pergunta se decide pelo MRR@10. A mudança só entra no app se o vencedor acertar pelo menos 3
+perguntas a mais no top 5 do que o MiniLM com peso 1. Os outros pesos aparecem no JSON só para consulta.
