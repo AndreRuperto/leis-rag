@@ -7,7 +7,7 @@ from urllib.parse import quote
 from psycopg.rows import dict_row
 
 from .db import connection
-from .ingest import encoder
+from .ingest import encode_texts, encoder
 from .legal_guides import match_guide, editorial_answer
 
 REPOSITORY = "https://github.com/AndreRuperto/leis-rag/blob/main/"
@@ -81,7 +81,7 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
         vector_rows = []
         model = embedding_model()
         if model is not None:
-            values = model.encode([question], show_progress_bar=False)[0]
+            values = encode_texts(model, [question], "query")[0]
             vector = "[" + ",".join(f"{float(x):.8f}" for x in values) + "]"
             vector_rows = conn.execute("""
                 SELECT p.id, p.label, p.content, l.path, l.title, l.sphere,
