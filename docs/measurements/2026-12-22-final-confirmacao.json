@@ -1,0 +1,443 @@
+{
+ "nome": "final-confirmacao",
+ "arquivo": "perguntas-confirmacao.txt",
+ "quando": "2026-12-22T21:39:31+00:00",
+ "indice": {
+  "leis": 16,
+  "trechos": 7607,
+  "com_vetor": 7607
+ },
+ "modelo": "intfloat/multilingual-e5-small",
+ "geral": {
+  "perguntas": 45,
+  "recall@1": 0.244,
+  "recall@3": 0.4,
+  "recall@5": 0.622,
+  "recall@8": 0.667,
+  "recall@10": 0.689,
+  "mrr@10": 0.377
+ },
+ "so_no_indice": {
+  "perguntas": 45,
+  "recall@1": 0.244,
+  "recall@3": 0.4,
+  "recall@5": 0.622,
+  "recall@8": 0.667,
+  "recall@10": 0.689,
+  "mrr@10": 0.377
+ },
+ "tempo_ms": {
+  "p50": 91,
+  "max": 127
+ },
+ "itens": [
+  {
+   "pergunta": "quais são os direitos básicos de todo mundo, tipo escola e moradia",
+   "gabarito": [
+    "CF 6"
+   ],
+   "no_indice": true,
+   "posicao": 7,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 53"
+  },
+  {
+   "pergunta": "quanto tempo dura o mandato do presidente",
+   "gabarito": [
+    "CF 82"
+   ],
+   "no_indice": true,
+   "posicao": 5,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 14"
+  },
+  {
+   "pergunta": "o município tem que dar creche para meu filho",
+   "gabarito": [
+    "CF 208"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 261"
+  },
+  {
+   "pergunta": "quem cuida do meio ambiente",
+   "gabarito": [
+    "CF 225"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 225"
+  },
+  {
+   "pergunta": "o presidente morreu, quem assume",
+   "gabarito": [
+    "CF 79",
+    "CF 80"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 78"
+  },
+  {
+   "pergunta": "o contrato tem uma cláusula injusta, ela vale",
+   "gabarito": [
+    "CDC 51"
+   ],
+   "no_indice": true,
+   "posicao": 10,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 392"
+  },
+  {
+   "pergunta": "a loja tem que cumprir o preço que anunciou",
+   "gabarito": [
+    "CDC 30",
+    "CDC 35"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 488"
+  },
+  {
+   "pergunta": "o eletricista tem que me passar orçamento antes de começar",
+   "gabarito": [
+    "CDC 40"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 8.078 de 11/09/1990 · Art. 40"
+  },
+  {
+   "pergunta": "me machuquei por causa de um produto com defeito, de quem é a culpa",
+   "gabarito": [
+    "CDC 12"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 8.078 de 11/09/1990 · Art. 12"
+  },
+  {
+   "pergunta": "quantas horas por dia posso trabalhar",
+   "gabarito": [
+    "CLT 58"
+   ],
+   "no_indice": true,
+   "posicao": 5,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 59"
+  },
+  {
+   "pergunta": "quanto tempo de descanso entre um dia de trabalho e outro",
+   "gabarito": [
+    "CLT 66"
+   ],
+   "no_indice": true,
+   "posicao": 3,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 235-C"
+  },
+  {
+   "pergunta": "quanto tempo dura a licença-maternidade",
+   "gabarito": [
+    "CLT 392"
+   ],
+   "no_indice": true,
+   "posicao": 3,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 392-A"
+  },
+  {
+   "pergunta": "posso ir embora da empresa por culpa do patrão e receber meus direitos",
+   "gabarito": [
+    "CLT 483"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 36"
+  },
+  {
+   "pergunta": "quanto tempo dura o contrato de experiência",
+   "gabarito": [
+    "CLT 445"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 428"
+  },
+  {
+   "pergunta": "tenho pausa para amamentar no trabalho",
+   "gabarito": [
+    "CLT 396"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 60"
+  },
+  {
+   "pergunta": "meu pai pode deixar tudo para um filho só no testamento",
+   "gabarito": [
+    "CC 1.846",
+    "CC 1.789"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 26"
+  },
+  {
+   "pergunta": "casei sem escolher regime de bens, qual vale",
+   "gabarito": [
+    "CC 1.640"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 13.105 de 16/03/2015 · Art. 734"
+  },
+  {
+   "pergunta": "moramos juntos sem casar, isso conta como família",
+   "gabarito": [
+    "CC 1.723"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1.723"
+  },
+  {
+   "pergunta": "emprestei dinheiro para um amigo e ele não paga, até quando posso cobrar",
+   "gabarito": [
+    "CC 206"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 305"
+  },
+  {
+   "pergunta": "o síndico pode me multar por não pagar o condomínio",
+   "gabarito": [
+    "CC 1.336"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1337"
+  },
+  {
+   "pergunta": "assinei um contrato porque fui ameaçado",
+   "gabarito": [
+    "CC 151"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 392"
+  },
+  {
+   "pergunta": "perdi o prazo para recorrer, quantos dias eram",
+   "gabarito": [
+    "CPC 1.003"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Decreto-Lei nº 3.689 de 03/10/1941 · Art. 801"
+  },
+  {
+   "pergunta": "a justiça pode decidir rápido antes do fim do processo por urgência",
+   "gabarito": [
+    "CPC 300"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Lei nº 13.105 de 16/03/2015 · Art. 12"
+  },
+  {
+   "pergunta": "quem perde o processo paga o advogado do outro",
+   "gabarito": [
+    "CPC 85"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 13.105 de 16/03/2015 · Art. 107"
+  },
+  {
+   "pergunta": "qual a pena para quem mata alguém",
+   "gabarito": [
+    "CP 121"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 121"
+  },
+  {
+   "pergunta": "divulgaram minha foto íntima sem eu deixar",
+   "gabarito": [
+    "CP 218-C"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 216-B"
+  },
+  {
+   "pergunta": "ficar com objeto roubado sabendo que é roubado é crime",
+   "gabarito": [
+    "CP 180"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 183"
+  },
+  {
+   "pergunta": "me ameaçaram de morte pelo celular",
+   "gabarito": [
+    "CP 147"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 12"
+  },
+  {
+   "pergunta": "vi uma pessoa ferida e não ajudei, posso ser punido",
+   "gabarito": [
+    "CP 135"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 213"
+  },
+  {
+   "pergunta": "o acusado pode ficar calado no interrogatório",
+   "gabarito": [
+    "CPP 186"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Lei nº 8.112 de 11/12/1990 · Art. 159"
+  },
+  {
+   "pergunta": "quem pode pedir habeas corpus",
+   "gabarito": [
+    "CPP 654"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 3.689 de 03/10/1941 · Art. 654"
+  },
+  {
+   "pergunta": "adolescente que comete crime pode receber quais punições",
+   "gabarito": [
+    "ECA 112"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 112"
+  },
+  {
+   "pergunta": "criança pode viajar sozinha",
+   "gabarito": [
+    "ECA 83"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 83"
+  },
+  {
+   "pergunta": "em quanto tempo o juiz decide sobre a proteção da mulher agredida",
+   "gabarito": [
+    "LMP 18"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 11.340 de 07/08/2006 · Art. 9º"
+  },
+  {
+   "pergunta": "a empresa vazou meus dados, ela tem que me avisar",
+   "gabarito": [
+    "LGPD 48"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 13.709 de 14/08/2018 · Art. 18"
+  },
+  {
+   "pergunta": "em que casos uma empresa pode usar meus dados",
+   "gabarito": [
+    "LGPD 7"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Lei nº 13.709 de 14/08/2018 · Art. 11"
+  },
+  {
+   "pergunta": "servidor público pode ser demitido por qual motivo",
+   "gabarito": [
+    "SERV 132"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Lei nº 8.112 de 11/12/1990 · Art. 172"
+  },
+  {
+   "pergunta": "quem conserta o telhado da casa alugada, eu ou o dono",
+   "gabarito": [
+    "INQ 22"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1.510-C"
+  },
+  {
+   "pergunta": "o dono quer vender o imóvel que eu alugo, tenho preferência",
+   "gabarito": [
+    "INQ 27"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 8.245 de 18/10/1991 · Art. 27"
+  },
+  {
+   "pergunta": "qual o limite de velocidade quando não tem placa",
+   "gabarito": [
+    "CTB 61"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 9.503 de 23/09/1997 · Art. 43"
+  },
+  {
+   "pergunta": "quantos pontos para perder a carteira",
+   "gabarito": [
+    "CTB 261"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Decreto-Lei nº 3.689 de 03/10/1941 · Art. 801"
+  },
+  {
+   "pergunta": "até que valor posso entrar no juizado de pequenas causas",
+   "gabarito": [
+    "JEC 3"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 9.099 de 26/09/1995 · Art. 3º"
+  },
+  {
+   "pergunta": "com que idade a pessoa é considerada idosa",
+   "gabarito": [
+    "IDOSO 1"
+   ],
+   "no_indice": true,
+   "posicao": 7,
+   "primeiro": "Lei nº 10.741 de 01/10/2003 · Art. 26"
+  },
+  {
+   "pergunta": "quantos meses preciso pagar o INSS para receber auxílio-doença",
+   "gabarito": [
+    "PREV 25"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 8.213 de 24/07/1991 · Art. 59"
+  },
+  {
+   "pergunta": "sofri acidente indo para o trabalho, conta como acidente de trabalho",
+   "gabarito": [
+    "PREV 21"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 8.213 de 24/07/1991 · Art. 21"
+  }
+ ]
+}

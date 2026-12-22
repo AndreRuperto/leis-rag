@@ -25,7 +25,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
       EMBEDDINGS_ENABLED: ${EMBEDDINGS_ENABLED:-0}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-intfloat/multilingual-e5-small}
     volumes:
       - ./dados:/srv/dados:ro
       - model_cache:/root/.cache/huggingface

@@ -1,6 +1,7 @@
 """Lê as perguntas e confere se o trecho do gabarito existe no artigo indicado, no texto da lei."""
 import json
 import re
+import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -13,9 +14,9 @@ def normal(texto):
     return re.sub(r"\s+", " ", texto.replace("*", "")).lower()
 
 
-def perguntas():
+def perguntas(arquivo="perguntas.txt"):
     saida = []
-    for linha in (RAIZ / "avaliacao/perguntas.txt").read_text(encoding="utf-8").splitlines():
+    for linha in (RAIZ / "avaliacao" / arquivo).read_text(encoding="utf-8").splitlines():
         if not linha.strip() or linha.startswith("#"):
             continue
         pergunta, aceitos = (p.strip() for p in linha.split("|"))
@@ -35,9 +36,9 @@ def artigos(path):
             for i, m in enumerate(achados)]
 
 
-def conferir():
+def conferir(arquivo="perguntas.txt"):
     cache, erros = {}, []
-    for p in perguntas():
+    for p in perguntas(arquivo):
         for a in p["aceitos"]:
             arts = cache.setdefault(a["path"], artigos(a["path"]))
             if not any(n == a["artigo"] and normal(a["trecho"]) in normal(t) for n, t in arts):
@@ -47,6 +48,7 @@ def conferir():
 
 
 if __name__ == "__main__":
-    falhas = conferir()
-    print("\n".join(falhas) or f"{len(perguntas())} perguntas com gabarito conferido no texto da lei")
+    arquivo = sys.argv[1] if len(sys.argv) > 1 else "perguntas.txt"
+    falhas = conferir(arquivo)
+    print("\n".join(falhas) or f"{len(perguntas(arquivo))} perguntas com gabarito conferido no texto da lei")
     raise SystemExit(bool(falhas))

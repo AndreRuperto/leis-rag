@@ -5,12 +5,11 @@ Usa o modelo de EMBEDDING_MODEL, que tem de ser o mesmo da indexação.
 """
 import argparse
 import json
-import os
 from pathlib import Path
 
 import app.search as busca
 from app.db import connection
-from app.ingest import encode_texts, encoder
+from app.ingest import embedding_model_name, encode_texts, encoder
 
 from .avaliar import grupos
 from .gabarito import normal, perguntas
@@ -21,6 +20,7 @@ PESOS = (0, 0.1, 0.25, 0.5, 1)
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gravar", type=Path, help="grava o JSON neste arquivo")
+    ap.add_argument("--perguntas", default="perguntas.txt", help="arquivo de perguntas em avaliacao/")
     args = ap.parse_args()
     modelo = encoder()
     if modelo is None:
@@ -28,7 +28,7 @@ def main():
     busca.embedding_model = lambda: None   # aqui search() devolve só o ranking por palavras
     posicoes = {p: [] for p in PESOS}
     with connection() as conn:
-        for p in perguntas():
+        for p in perguntas(args.perguntas):
             certos = set()
             for a in p["aceitos"]:
                 for numero, texto, ids in grupos(conn, a["path"]):
@@ -46,7 +46,7 @@ def main():
                 topo = sorted(nota, key=nota.get, reverse=True)[:10]
                 posicoes[peso].append(next((i for i, t in enumerate(topo, 1) if t in certos), None))
     n = len(posicoes[1])
-    r = {"modelo": os.getenv("EMBEDDING_MODEL", "padrão"), "perguntas": n, "pesos": {
+    r = {"modelo": embedding_model_name(), "arquivo": args.perguntas, "perguntas": n, "pesos": {
         str(p): {**{f"recall@{k}": round(sum((x or 99) <= k for x in v) / n, 3) for k in (1, 3, 5, 8, 10)},
                  "mrr@10": round(sum(1 / x for x in v if x) / n, 3)} for p, v in posicoes.items()}}
     texto = json.dumps(r, ensure_ascii=False, indent=1)

@@ -11,11 +11,23 @@ from .ingest import encode_texts, encoder
 from .legal_guides import match_guide, editorial_answer
 
 REPOSITORY = "https://github.com/AndreRuperto/leis-rag/blob/main/"
+# Peso das palavras diante dos vetores (1). Medido em docs/measurements/README.md.
+LEXICAL_WEIGHT = 0.25
 
 
 @lru_cache(maxsize=1)
 def embedding_model():
     return encoder()
+
+
+def fuse(lexical, vector_rows):
+    """Reciprocal Rank Fusion. Sem vetores, as palavras valem 1 e o ranking lexical fica como está."""
+    merged = {}
+    for results, weight in ((lexical, LEXICAL_WEIGHT if vector_rows else 1), (vector_rows, 1)):
+        for position, row in enumerate(results, start=1):
+            item = merged.setdefault(row["id"], {"data": dict(row), "rrf": 0.0})
+            item["rrf"] += weight / (60 + position)
+    return sorted(merged.values(), key=lambda item: item["rrf"], reverse=True)
 
 
 def _filters():
@@ -96,16 +108,7 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
                 LIMIT 50
             """, (vector, *filter_params, vector)).fetchall()
 
-    # Reciprocal Rank Fusion: mantém resultados lexicais mesmo sem embeddings.
-    merged = {}
-    for results in (lexical, vector_rows):
-        for position, row in enumerate(results, start=1):
-            key = row["id"]
-            if key not in merged:
-                merged[key] = {"data": dict(row), "rrf": 0.0}
-            merged[key]["rrf"] += 1 / (60 + position)
-
-    ranked = sorted(merged.values(), key=lambda item: item["rrf"], reverse=True)
+    ranked = fuse(lexical, vector_rows)
     answer = []
     for item in ranked[:limit]:
         row = item["data"]
