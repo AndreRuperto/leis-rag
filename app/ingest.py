@@ -16,7 +16,7 @@ import yaml
 from .db import connection, init_db
 
 ARTICLE = re.compile(
-    r"(?im)^\s*(?:\*\*)?\s*(Art(?:\.|igo)\s*\d+[º°o]?(?:-[A-Z])?)"
+    r"(?im)^\s*(?:\*\*)?\s*(Art(?:\.|igo)\s*\d+(?:\.\d{3})*[º°o]?(?:-[A-Z]+)?)"
 )
 HEADING = re.compile(r"(?m)^#{1,4}\s+.+$")
 HEADER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
@@ -130,6 +130,13 @@ def encoder():
     return SentenceTransformer(model)
 
 
+def encode_texts(model, texts, kind):
+    """Gera vetores. A família E5 foi treinada com os prefixos "query: " e "passage: "."""
+    if "e5" in os.getenv("EMBEDDING_MODEL", "").lower():
+        texts = [f"{kind}: {text}" for text in texts]
+    return model.encode(texts, show_progress_bar=False, normalize_embeddings=True)
+
+
 def index_file(conn, path, data_root, model=None, force=False):
     relative = path.resolve().relative_to(data_root.resolve()).as_posix()
     raw = path.read_text(encoding="utf-8-sig")
@@ -165,7 +172,7 @@ def index_file(conn, path, data_root, model=None, force=False):
     conn.execute("DELETE FROM passages WHERE law_id = %s", (law_id,))
 
     passages = parsed["passages"]
-    embeddings = model.encode([p[1] for p in passages], show_progress_bar=False) if model else None
+    embeddings = encode_texts(model, [p[1] for p in passages], "passage") if model else None
     rows = []
     for i, (label, content) in enumerate(passages):
         vector = None
