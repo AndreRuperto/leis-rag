@@ -16,7 +16,7 @@ import yaml
 from .db import connection, init_db
 
 ARTICLE = re.compile(
-    r"(?im)^\s*(?:\*\*)?\s*(Art(?:\.|igo)\s*\d+[º°o]?(?:-[A-Z])?)"
+    r"(?im)^\s*(?:\*\*)?\s*(Art(?:\.|igo)\s*\d+(?:\.\d{3})*[º°o]?(?:-[A-Z]+)?)"
 )
 HEADING = re.compile(r"(?m)^#{1,4}\s+.+$")
 HEADER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
