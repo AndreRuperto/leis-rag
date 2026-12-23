@@ -83,3 +83,13 @@ def test_about_page_theme_persists():
     assert 'localStorage.setItem("leisrag-theme",next)' in ABOUT
     assert 'data-theme="dark"' in ABOUT
     assert "aria-pressed" in ABOUT
+
+
+def test_pages_are_revalidated_after_a_deploy():
+    """Sem este cabeçalho o navegador guarda a página por conta própria e mostra a versão antiga (visto em 23/12/2026)."""
+    client = TestClient(app)
+    for path in ("/", "/sobre", "/sobre/"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers.get("cache-control") == "no-cache", (
+            f"{path} sem Cache-Control: devolva páginas HTML com html_page(), de app/main.py")
