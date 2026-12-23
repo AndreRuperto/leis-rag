@@ -1,6 +1,6 @@
 # Próximos passos
 
-**Data:** 22/12/2026 · **Branch:** `feat/onnx-no-app` (enviada, sem PR ainda)
+**Data:** 22/12/2026 · **Branch:** `main` (PRs 18 a 21 mergeados)
 
 ## Feito
 - [x] 57 perguntas com gabarito conferido no texto e script de medição (`avaliacao/`)
@@ -14,11 +14,14 @@
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
-- O site no ar não mudou: segue só com a Constituição, por palavras.
+- Site no ar: versão do PR 21 (`432a83c6a4b` em `deploy/railway-slim`), vetores desligados, só a Constituição, por palavras.
+  As quatro buscas de teste responderam igual antes e depois da publicação.
+- O Railway passou a pedir aprovação para publicar (`NEEDS_APPROVAL`): depois de um merge que mude `app/` ou o `Dockerfile`,
+  o André aprova a publicação mais recente do `leis-web`. O status do GitHub fica em "in_progress" e não serve para conferir;
+  usar `railway deployment list --service leis-web`. Causa não confirmada (os commits são do `github-actions[bot]`).
 - A importação pelos sites do governo (fase 0 do plano) não é mais necessária para os códigos: o texto está em `dados/`.
 
 ## Próximos, em ordem
-- [ ] Mergear `feat/onnx-no-app`. Muda `app/` e o `Dockerfile`, então republica o site, sem ligar os vetores
 - [ ] André decide: ligar os vetores no site (cerca de US$ 2 a mais por mês, só de memória)
 - [ ] Se sim: `INSTALL_EMBEDDINGS=1` e `EMBEDDINGS_ENABLED=1` no Railway, levar as 16 leis com vetores para o banco e medir lá
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
