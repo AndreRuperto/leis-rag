@@ -50,7 +50,7 @@ python -m app.official_import --codes penal,civil,clt,cdc
 
 **Não agende este comando hoje.** As leis já estão no banco em outros caminhos,
 carregadas por `python -m app.transfer`: ele criaria cópias repetidas e sem
-vetores. No Railway, o serviço está sem agendamento e com `--dry-run`.
+vetores. O serviço `leis-indexador` foi removido do Railway em 23/12/2026.
 
 Se voltar a usar, execute manualmente, acompanhando os logs. O processo
 consome rede, armazenamento e CPU do projeto. **Não** coloque o enorme acervo

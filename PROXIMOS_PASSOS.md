@@ -34,9 +34,10 @@
 - Cópia do banco do site antes da carga: `C:\backup-leis-rag\2026-12-22-site-antes-das-16-leis.jsonl.gz` (só no PC).
 - O banco (`leis-db`) não tem endereço público: `python -m app.transfer` roda dentro do `leis-web`, por `railway ssh`, com o
   arquivo enviado pela entrada do comando. O SSH às vezes responde `unavailable` sem rodar nada; é só repetir.
-- `leis-indexador`: sem agendamento desde 23/12/2026, 0h35, e com `--dry-run` no comando (não grava no banco). As 8 execuções
-  anteriores falharam. Sem agendamento, ele roda uma vez a cada publicação: na de 23/12 terminou como `CRASHED` (registros
-  vazios, causa não confirmada). Um `CRASHED` nele não afeta o site. O agendamento só saiu pelo painel; a CLI ignorou a remoção.
+- O serviço `leis-indexador` foi **removido do Railway em 23/12/2026**, com o sim do André: as 8 execuções agendadas falharam e as
+  leis já estão no banco. O código (`app/official_import.py`) continua aqui. Para recriar: branch `deploy/railway-slim`, build
+  Railpack, reinício `NEVER`, região `us-east4`, variáveis `DATABASE_URL`, `EMBEDDINGS_ENABLED` e `PYTHONUNBUFFERED`, comando
+  `python -m app.official_import --codes penal,civil,clt,cdc --dry-run`. Sem volume.
 - O Railway passou a pedir aprovação para publicar (`NEEDS_APPROVAL`): depois de um merge que mude `app/` ou o `Dockerfile`,
   o André aprova a publicação mais recente do `leis-web`. O status do GitHub fica em "in_progress" e não serve para conferir;
   usar `railway deployment list --service leis-web`. Causa não confirmada (os commits são do `github-actions[bot]`).
@@ -44,7 +45,6 @@
 
 ## Próximos, em ordem
 - [ ] Conferir a fatura do Railway depois de uma semana (a estimativa era US$ 2 a mais por mês, só de memória)
-- [ ] Remover o `leis-indexador` se até 21/02/2027 ninguém precisar dele (segunda opinião, 22/12/2026)
 - [ ] Atualização das leis: mostrar no site a data da coleta (`baixado_em` nos arquivos de `dados/`) e, a cada trimestre, recoletar,
   medir com as perguntas e carregar com `app.transfer`
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
