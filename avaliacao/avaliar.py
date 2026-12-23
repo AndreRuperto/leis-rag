@@ -19,7 +19,7 @@ from pathlib import Path
 
 from app.db import connection
 from app.ingest import embedding_model_name
-from app.search import search
+from app.search import search, semantic_status
 
 from .gabarito import _ART, conferir, normal, perguntas
 
@@ -59,6 +59,8 @@ def avaliar(nome, arquivo="perguntas.txt"):
             itens.append({"pergunta": p["pergunta"], "ids": ids,
                           "gabarito": [f'{a["lei"]} {a["artigo"]}' for a in p["aceitos"]]})
     search("aquecimento da busca", limit=10)   # carrega o modelo fora da medição de tempo
+    if semantic_status() == "failed":
+        sys.exit("O modelo de vetores falhou e a busca caiu para palavras: a medição não valeria. Veja o log acima.")
     tempos = []
     for item in itens:
         t = time.perf_counter()

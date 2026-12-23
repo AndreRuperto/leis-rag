@@ -1,4 +1,5 @@
 """Busca lexical + vetorial opcional, fusão de rankings e evidências auditáveis."""
+import logging
 import os
 import re
 from functools import lru_cache
@@ -10,14 +11,51 @@ from .db import connection
 from .ingest import encode_texts, encoder
 from .legal_guides import match_guide, editorial_answer
 
+log = logging.getLogger(__name__)
 REPOSITORY = "https://github.com/AndreRuperto/leis-rag/blob/main/"
 # Peso das palavras diante dos vetores (1). Medido em docs/measurements/README.md.
 LEXICAL_WEIGHT = 0.25
 
 
+_semantic_error = False
+
+
 @lru_cache(maxsize=1)
 def embedding_model():
-    return encoder()
+    """Falha ao carregar fica guardada como None: tentar de novo a cada busca só a deixaria lenta."""
+    try:
+        return encoder()
+    except Exception:
+        log.exception("Modelo de vetores não carregou; a busca segue só por palavras até reiniciar")
+        return None
+
+
+def question_vector(question):
+    """Vetor da pergunta, ou None quando os vetores estão desligados ou o modelo falha."""
+    global _semantic_error
+    if os.getenv("EMBEDDINGS_ENABLED", "0") != "1":
+        return None
+    model = embedding_model()
+    if model is None:
+        _semantic_error = True
+        return None
+    try:
+        values = encode_texts(model, [question], "query")[0]
+    except Exception:
+        log.exception("Falha ao calcular o vetor da pergunta; esta busca foi só por palavras")
+        _semantic_error = True
+        return None
+    _semantic_error = False
+    return "[" + ",".join(f"{float(x):.8f}" for x in values) + "]"
+
+
+def semantic_status():
+    """off, not_loaded (ninguém buscou ainda), ready ou failed (buscando só por palavras)."""
+    if os.getenv("EMBEDDINGS_ENABLED", "0") != "1":
+        return "off"
+    if _semantic_error:
+        return "failed"
+    return "ready" if embedding_model.cache_info().currsize else "not_loaded"
 
 
 def fuse(lexical, vector_rows):
@@ -91,10 +129,8 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
             """, (list(guide["constitution_labels"]), *filter_params)).fetchall()
 
         vector_rows = []
-        model = embedding_model()
-        if model is not None:
-            values = encode_texts(model, [question], "query")[0]
-            vector = "[" + ",".join(f"{float(x):.8f}" for x in values) + "]"
+        vector = question_vector(question)
+        if vector is not None:
             vector_rows = conn.execute("""
                 SELECT p.id, p.label, p.content, l.path, l.title, l.sphere,
                        l.uf, l.law_type, l.number, l.law_date, l.status,
