@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import os
 import re
+from datetime import date
 from pathlib import Path
 
 import yaml
@@ -71,6 +72,16 @@ def split_passages(body):
     return passages
 
 
+def collection_date(metadata, body):
+    """Dia em que o texto foi baixado da fonte. Data ausente ou inválida vira vazio: o site não mostra palpite."""
+    found = re.search(r"(?m)^> Fonte: .*?\bobtido em (\d{4}-\d{2}-\d{2})", body)
+    value = str(metadata.get("baixado_em") or (found.group(1) if found else ""))
+    try:
+        return date.fromisoformat(value).isoformat()
+    except ValueError:
+        return ""
+
+
 def parse_document(content, relative_path):
     """Suporta YAML do acervo e a Constituição, que não tem frontmatter."""
     header = HEADER.match(content)
@@ -113,6 +124,7 @@ def parse_document(content, relative_path):
         "status": str(metadata.get("situacao") or ""),
         "text_version": str(metadata.get("versao_texto") or ""),
         "source_url": source,
+        "collected_at": collection_date(metadata, body),
         "passages": split_passages(body),
     }
 
@@ -155,6 +167,14 @@ def is_current(conn, path, data_root):
     return bool(row) and row[0] == checksum and not (row[1] and os.getenv("EMBEDDINGS_ENABLED", "0") == "1")
 
 
+def sync_collection_date(conn, path, data_root):
+    """Preenche a data de lei que já estava no banco antes de a coluna existir, sem reindexar."""
+    relative = path.resolve().relative_to(data_root.resolve()).as_posix()
+    collected = parse_document(path.read_text(encoding="utf-8-sig"), relative)["collected_at"]
+    conn.execute("""UPDATE laws SET collected_at = %s
+                    WHERE path = %s AND collected_at IS DISTINCT FROM %s""", (collected, f"dados/{relative}", collected))
+
+
 def index_file(conn, path, data_root, model=None, force=False):
     relative = path.resolve().relative_to(data_root.resolve()).as_posix()
     raw = path.read_text(encoding="utf-8-sig")
@@ -171,21 +191,21 @@ def index_file(conn, path, data_root, model=None, force=False):
     law_id = conn.execute("""
         INSERT INTO laws (
             path, title, sphere, uf, law_type, number, law_date,
-            status, text_version, source_url, checksum
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            status, text_version, source_url, checksum, collected_at
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         ON CONFLICT (path) DO UPDATE SET
             title = EXCLUDED.title, sphere = EXCLUDED.sphere,
             uf = EXCLUDED.uf, law_type = EXCLUDED.law_type,
             number = EXCLUDED.number, law_date = EXCLUDED.law_date,
             status = EXCLUDED.status, text_version = EXCLUDED.text_version,
             source_url = EXCLUDED.source_url, checksum = EXCLUDED.checksum,
-            indexed_at = now()
+            collected_at = EXCLUDED.collected_at, indexed_at = now()
         RETURNING id
     """, (
         db_path, parsed["title"], parsed["sphere"], parsed["uf"],
         parsed["law_type"], parsed["number"], parsed["law_date"],
         parsed["status"], parsed["text_version"], parsed["source_url"],
-        checksum,
+        checksum, parsed["collected_at"],
     )).fetchone()[0]
     conn.execute("DELETE FROM passages WHERE law_id = %s", (law_id,))
 
@@ -242,6 +262,7 @@ def main():
             try:
                 if not args.force and is_current(conn, path, data_root):
                     result, count = "unchanged", 0
+                    sync_collection_date(conn, path, data_root)
                 else:
                     if not loaded:   # só carrega o modelo se houver o que indexar
                         model, loaded = encoder(), True

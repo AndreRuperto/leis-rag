@@ -1,6 +1,6 @@
 # Próximos passos
 
-**Data:** 22/12/2026 · **Branch:** `main` (PRs 18 a 22 mergeados)
+**Data:** 22/12/2026 · **Branch:** `feat/palavras-comuns-e-data-coleta` (PRs 18 a 22 na `main`)
 
 ## Feito
 - [x] 57 perguntas com gabarito conferido no texto e script de medição (`avaliacao/`)
@@ -16,6 +16,8 @@
 - [x] A importação da partida só carrega o modelo se houver o que indexar, e refaz lei sem vetor quando os vetores estão ligados
 - [x] 22/12/2026, 23h35: 16 leis com vetores no banco do site (7.607 trechos, nenhum sem vetor), ainda por palavras
 - [x] 22/12/2026, 23h47: vetores ligados no site e conferidos com as 102 perguntas
+- [x] 23/12/2026: palavras comuns testadas e **não adotadas** (pioraram o top 5; ver `docs/measurements/README.md`)
+- [x] 23/12/2026: data da coleta em cada resultado, na branch; falta mergear e levar as datas ao banco do site
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
@@ -45,10 +47,13 @@
 
 ## Próximos, em ordem
 - [ ] Conferir a fatura do Railway depois de uma semana (a estimativa era US$ 2 a mais por mês, só de memória)
-- [ ] Atualização das leis: mostrar no site a data da coleta (`baixado_em` nos arquivos de `dados/`) e, a cada trimestre, recoletar,
-  medir com as perguntas e carregar com `app.transfer`
+- [ ] Data da coleta no site, depois do merge e da publicação:
+  - O site cria a coluna `collected_at` e preenche a da Constituição sozinho ao iniciar; as outras 15 leis ficam sem data
+  - Com o sim do André: exportar do banco local, levar ao `leis-web` e `importar --backup ... --sim`, como na carga de 22/12
+- [ ] A cada trimestre: recoletar as leis em `dados/`, medir com as perguntas e carregar com `app.transfer`
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
-- [ ] Tirar palavras comuns da busca por palavras ("quem", "posso", "quantos"), que puxam artigos errados
+- [ ] Testar vetores sozinhos em perguntas comuns, mantendo as palavras para buscas curtas ("Art. 5º", "Lei 8.078"); pede perguntas novas
+- [ ] No cartão do resultado, `**Art. 18.**` aparece com os asteriscos, e o título não diz "Código de Defesa do Consumidor"
 - [ ] Testar um reordenador (reranker) sobre os 50 primeiros e pôr o nome da lei no texto do vetor
 - [ ] Revisar o gabarito com alguém do direito
 - [ ] Demonstração da IA sem código de acesso, com teto de gasto; tela e README com o antes e depois

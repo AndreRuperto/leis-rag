@@ -1154,6 +1154,10 @@
         if (source.number) metas.push("Nº " + String(source.number));
         if (source.date) metas.push(displayDate(source.date));
         if (metas.length) card.appendChild(make("div", "source-meta", metas.join(" · ")));
+        if (source.collected_at) {
+          card.appendChild(make("div", "source-meta source-collected",
+            "Texto coletado da fonte em " + displayDate(source.collected_at) + ". Confira se a lei mudou depois disso."));
+        }
         if (source.status) {
           const status = make("span", "source-status " + statusStyle(source.status), "Situação informada no acervo: " + String(source.status).slice(0, 65));
           card.appendChild(status);
