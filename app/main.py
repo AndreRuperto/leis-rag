@@ -50,16 +50,21 @@ def favicon():
     )
 
 
+def html_page(name):
+    """no-cache: o navegador pode guardar, mas pergunta ao servidor antes de usar. Sem isso, mostra versão antiga."""
+    return FileResponse(STATIC_DIR / name, headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/")
 def home():
-    return FileResponse(Path(__file__).parent / "static" / "index.html")
+    return html_page("index.html")
 
 
 @app.get("/sobre", include_in_schema=False)
 @app.get("/sobre/", include_in_schema=False)
 def about():
     """Página de apresentação, metodologia e limites do projeto."""
-    return FileResponse(STATIC_DIR / "sobre.html")
+    return html_page("sobre.html")
 
 
 @app.get("/api/health")
