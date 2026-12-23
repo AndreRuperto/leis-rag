@@ -1,6 +1,6 @@
 # Próximos passos
 
-**Data:** 22/12/2026 · **Branch:** `feat/medicao-memoria` (PR aberto, espera o merge do André)
+**Data:** 22/12/2026 · **Branch:** `feat/onnx-no-app` (enviada, sem PR ainda)
 
 ## Feito
 - [x] 57 perguntas com gabarito conferido no texto e script de medição (`avaliacao/`)
@@ -10,14 +10,18 @@
 - [x] Suporte aos prefixos do modelo E5 (`encode_texts`)
 - [x] 45 perguntas de confirmação: E5 com palavras em 0,25 virou padrão (top 5 de 38% para 62%)
 - [x] Memória e custo dos vetores medidos no PC (`avaliacao/memoria.py`)
+- [x] ONNX int8 no app, desligado por padrão: 251 MB em vez de 494, top 5 de 63% e 58% (`app/onnx_encoder.py`)
 
 ## Estado
+- Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
 - O site no ar não mudou: segue só com a Constituição, por palavras.
 - A importação pelos sites do governo (fase 0 do plano) não é mais necessária para os códigos: o texto está em `dados/`.
 
 ## Próximos, em ordem
-- [ ] André decide: ligar os vetores no site (sugestão: ONNX int8, cerca de US$ 4 a 5 a mais por mês)
-- [ ] Se sim: pôr o ONNX no app, levar as 16 leis já com vetores para o banco e medir a memória de verdade no Railway
+- [ ] Mergear `feat/onnx-no-app`. Muda `app/` e o `Dockerfile`, então republica o site, sem ligar os vetores
+- [ ] André decide: ligar os vetores no site (cerca de US$ 2 a mais por mês, só de memória)
+- [ ] Se sim: `INSTALL_EMBEDDINGS=1` e `EMBEDDINGS_ENABLED=1` no Railway, levar as 16 leis com vetores para o banco e medir lá
+- [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
 - [ ] Tirar palavras comuns da busca por palavras ("quem", "posso", "quantos"), que puxam artigos errados
 - [ ] Testar um reordenador (reranker) sobre os 50 primeiros e pôr o nome da lei no texto do vetor
 - [ ] Revisar o gabarito com alguém do direito
