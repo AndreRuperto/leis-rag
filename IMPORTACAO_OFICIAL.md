@@ -48,7 +48,11 @@ Railway com conexão interna ao Postgres e start command:
 python -m app.official_import --codes penal,civil,clt,cdc
 ```
 
-Faça execução manual ou em cron semanal, acompanhando os logs. O processo
+**Não agende este comando hoje.** As leis já estão no banco em outros caminhos,
+carregadas por `python -m app.transfer`: ele criaria cópias repetidas e sem
+vetores. No Railway, o serviço está sem agendamento e com `--dry-run`.
+
+Se voltar a usar, execute manualmente, acompanhando os logs. O processo
 consome rede, armazenamento e CPU do projeto. **Não** coloque o enorme acervo
 `dados/` no contexto de build.
 

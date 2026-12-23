@@ -34,9 +34,9 @@
 - Cópia do banco do site antes da carga: `C:\backup-leis-rag\2026-12-22-site-antes-das-16-leis.jsonl.gz` (só no PC).
 - O banco (`leis-db`) não tem endereço público: `python -m app.transfer` roda dentro do `leis-web`, por `railway ssh`, com o
   arquivo enviado pela entrada do comando. O SSH às vezes responde `unavailable` sem rodar nada; é só repetir.
-- **Atenção:** o serviço `leis-indexador` usa o mesmo banco e roda todo domingo às 3h (`app.official_import`: penal, civil, CLT,
-  CDC). As 8 execuções, de 09/11 a 20/12/2026, falharam (`railway cron list`); na de 20/12, o site do governo derrubou a conexão
-  ou devolveu página sem artigos. Se um dia funcionar, cria cópias dessas leis em `dados/federal/codigos/`, sem vetor.
+- `leis-indexador`: sem agendamento desde 23/12/2026, 0h35, e com `--dry-run` no comando (não grava no banco). As 8 execuções
+  anteriores falharam. Sem agendamento, ele roda uma vez a cada publicação: na de 23/12 terminou como `CRASHED` (registros
+  vazios, causa não confirmada). Um `CRASHED` nele não afeta o site. O agendamento só saiu pelo painel; a CLI ignorou a remoção.
 - O Railway passou a pedir aprovação para publicar (`NEEDS_APPROVAL`): depois de um merge que mude `app/` ou o `Dockerfile`,
   o André aprova a publicação mais recente do `leis-web`. O status do GitHub fica em "in_progress" e não serve para conferir;
   usar `railway deployment list --service leis-web`. Causa não confirmada (os commits são do `github-actions[bot]`).
@@ -44,13 +44,7 @@
 
 ## Próximos, em ordem
 - [ ] Conferir a fatura do Railway depois de uma semana (a estimativa era US$ 2 a mais por mês, só de memória)
-- [ ] **Desligar o agendamento do `leis-indexador`** (o André aprovou em 23/12/2026; falta limpar o campo no painel)
-  - Feito: o comando do serviço agora termina em `--dry-run`, que baixa e confere, mas não grava no banco
-  - Falta: no painel do Railway, `leis-indexador` > Settings > Cron Schedule, apagar o valor e publicar. A CLI
-    (`railway environment edit`) respondeu "committed" com `null` e com vazio, mas o agendamento continuou lá
-  - Conferir depois: `railway cron list --service leis-indexador`, e se o serviço rodou ao publicar sem agendamento
-  - Remover o serviço se em 60 dias ninguém precisar dele (segunda opinião, 22/12/2026)
-  - Junto: corrigir o `IMPORTACAO_OFICIAL.md`, que ainda recomenda a rotina semanal
+- [ ] Remover o `leis-indexador` se até 21/02/2027 ninguém precisar dele (segunda opinião, 22/12/2026)
 - [ ] Atualização das leis: mostrar no site a data da coleta (`baixado_em` nos arquivos de `dados/`) e, a cada trimestre, recoletar,
   medir com as perguntas e carregar com `app.transfer`
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
