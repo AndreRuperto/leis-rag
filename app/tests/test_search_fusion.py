@@ -1,4 +1,9 @@
+import sys
+
+import pytest
+
 from app import ingest
+from app.onnx_encoder import token_ids
 from app.search import fuse
 
 
@@ -29,3 +34,40 @@ def test_default_model_uses_e5_prefixes(monkeypatch):
     assert ingest.encode_texts(Model(), ["férias"], "query") == ["query: férias"]
     monkeypatch.setenv("EMBEDDING_MODEL", "sentence-transformers/outro")
     assert ingest.encode_texts(Model(), ["férias"], "query") == ["férias"]
+
+
+def test_encoder_is_off_by_default(monkeypatch):
+    monkeypatch.delenv("EMBEDDINGS_ENABLED", raising=False)
+    assert ingest.encoder() is None
+
+
+def test_default_model_uses_onnx_and_other_models_do_not(monkeypatch):
+    monkeypatch.setenv("EMBEDDINGS_ENABLED", "1")
+    monkeypatch.setattr("app.onnx_encoder.OnnxE5", lambda: "onnx")
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    assert ingest.encoder() == "onnx"
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
+    monkeypatch.setenv("EMBEDDING_MODEL", "sentence-transformers/outro")
+    with pytest.raises(RuntimeError, match="avaliacao/requirements.txt"):
+        ingest.encoder()
+
+
+def test_token_ids_follow_xlmr_and_truncate():
+    assert token_ids([5, 0, 9]) == [0, 6, 3, 10, 2]
+    assert len(token_ids([7] * 600)) == 512
+    assert token_ids([]) == [0, 2]
+
+
+def test_real_model_gives_unit_vectors_close_in_meaning(monkeypatch):
+    """Roda só onde as dependências de vetores estão instaladas."""
+    for name in ("onnxruntime", "sentencepiece", "huggingface_hub"):
+        pytest.importorskip(name)
+    monkeypatch.setenv("EMBEDDINGS_ENABLED", "1")
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    model = ingest.encoder()
+    laws = ingest.encode_texts(model, ["O empregado tem direito a férias anuais.",
+                                       "Matar alguém: pena de reclusão."], "passage")
+    question = ingest.encode_texts(model, ["quantos dias posso descansar do trabalho?"], "query")[0]
+    assert laws.shape == (2, 384)
+    assert abs(float(question @ question) - 1) < 1e-4
+    assert question @ laws[0] > question @ laws[1]
