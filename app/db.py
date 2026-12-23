@@ -40,9 +40,12 @@ def init_db(conn):
             text_version TEXT,
             source_url TEXT,
             checksum TEXT NOT NULL,
-            indexed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+            indexed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            collected_at TEXT
         )
     """)
+    # Dia em que o texto foi baixado da fonte (AAAA-MM-DD). Banco criado antes de 23/12/2026 não tem a coluna.
+    conn.execute("ALTER TABLE laws ADD COLUMN IF NOT EXISTS collected_at TEXT")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS passages (
             id BIGSERIAL PRIMARY KEY,

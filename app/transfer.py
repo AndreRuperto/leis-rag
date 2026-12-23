@@ -24,7 +24,7 @@ from .db import DEFAULT_DATABASE_URL, connection, init_db
 from .ingest import embedding_model_name, encode_texts, encoder
 
 LAW = ("path", "title", "sphere", "uf", "law_type", "number", "law_date", "status", "text_version", "source_url",
-       "checksum")
+       "checksum", "collected_at")
 LOCAL = {"", "localhost", "127.0.0.1", "::1"}
 MIN_SIMILARITY = 0.999
 
@@ -76,8 +76,12 @@ def export(conn, target):
     try:
         with gzip.open(partial, "wt", encoding="utf-8") as out:
             out.write(json.dumps(header, ensure_ascii=False) + "\n")
+            # Banco ou arquivo de antes da coluna collected_at: a data vai vazia, em vez de dar erro.
+            found = {row[0] for row in conn.execute("""SELECT attname FROM pg_attribute
+                                                       WHERE attrelid = to_regclass('laws') AND attnum > 0""")}
+            columns = ", ".join(c if c in found else f"NULL AS {c}" for c in LAW)
             laws = [] if not header["leis"] else conn.cursor(row_factory=dict_row).execute(
-                f"SELECT id, {', '.join(LAW)} FROM laws ORDER BY id").fetchall()
+                f"SELECT id, {columns} FROM laws ORDER BY id").fetchall()
             for law in laws:
                 law["passages"] = conn.execute("""SELECT ordinal, label, content, embedding::text FROM passages
                                                   WHERE law_id = %s ORDER BY ordinal""", (law.pop("id"),)).fetchall()
@@ -128,7 +132,7 @@ def load(conn, header, laws, remove_others=False):
         law_id = conn.execute(f"""
             INSERT INTO laws ({', '.join(LAW)}) VALUES ({', '.join(['%s'] * len(LAW))})
             ON CONFLICT (path) DO UPDATE SET {', '.join(f'{c} = EXCLUDED.{c}' for c in columns)}, indexed_at = now()
-            RETURNING id""", [law[c] for c in LAW]).fetchone()[0]
+            RETURNING id""", [law.get(c) for c in LAW]).fetchone()[0]
         conn.execute("DELETE FROM passages WHERE law_id = %s", (law_id,))
         with conn.cursor() as cur:
             cur.executemany("""INSERT INTO passages (law_id, ordinal, label, content, embedding)

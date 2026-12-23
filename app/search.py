@@ -90,7 +90,7 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
         lexical = conn.execute("""
             SELECT p.id, p.label, p.content, l.path, l.title, l.sphere,
                    l.uf, l.law_type, l.number, l.law_date, l.status,
-                   l.text_version, l.source_url,
+                   l.text_version, l.source_url, l.collected_at,
                    greatest(
                      ts_rank_cd(p.search_vector, websearch_to_tsquery('portuguese', %s)) * 3,
                      ts_rank_cd(p.search_vector, to_tsquery('portuguese', %s))
@@ -118,7 +118,7 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
             lexical = conn.execute("""
                 SELECT p.id, p.label, p.content, l.path, l.title, l.sphere,
                        l.uf, l.law_type, l.number, l.law_date, l.status,
-                       l.text_version, l.source_url, 0.2::float AS score
+                       l.text_version, l.source_url, l.collected_at, 0.2::float AS score
                 FROM passages p
                 JOIN laws l ON l.id = p.law_id
                 WHERE l.path = 'dados/constituicao.md'
@@ -134,7 +134,7 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
             vector_rows = conn.execute("""
                 SELECT p.id, p.label, p.content, l.path, l.title, l.sphere,
                        l.uf, l.law_type, l.number, l.law_date, l.status,
-                       l.text_version, l.source_url,
+                       l.text_version, l.source_url, l.collected_at,
                        (1 - (p.embedding <=> %s::vector)) AS score
                 FROM passages p
                 JOIN laws l ON l.id = p.law_id
@@ -161,6 +161,7 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
             "status": row["status"],
             "text_version": row["text_version"],
             "source_url": row["source_url"],
+            "collected_at": row["collected_at"] or None,
             "repository_url": REPOSITORY + quote(row["path"], safe="/"),
             "score": round(item["rrf"], 5),
         })

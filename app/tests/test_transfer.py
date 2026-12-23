@@ -122,3 +122,38 @@ def test_ingest_fills_missing_vectors_and_skips_model_when_nothing_changed(datab
     assert content() and all(row[3] for row in content())
     ingest.main()
     assert len(loads) == 2, "sem mudança, o modelo nem é carregado"
+
+
+@needs_db
+def test_collection_date_reaches_old_databases(database, tmp_path):
+    """Banco criado antes da coluna: a cópia sai sem erro, a carga cria a coluna e a indexação preenche a data."""
+    path = tmp_path / "dados" / "federal" / "a.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("---\ntitulo: Lei A\nbaixado_em: 2026-10-13\n---\nArt. 1º Texto.\n", encoding="utf-8")
+    root = tmp_path / "dados"
+
+    def dates():
+        with connection() as conn:
+            return dict(conn.execute("SELECT path, collected_at FROM laws").fetchall())
+
+    with connection() as conn:
+        init_db(conn)
+        ingest.index_file(conn, path, root)
+        conn.execute("ALTER TABLE laws DROP COLUMN collected_at")
+    backup = tmp_path / "antes.gz"
+    item = law("b", "um")
+    item["collected_at"] = "2026-10-20"
+    assert transfer.main(["importar", write(tmp_path / "b.gz", [item]), "--backup", str(backup), "--sim"]) == 0
+    assert transfer.read(backup)[1][0]["collected_at"] is None
+    assert dates() == {"dados/federal/a.md": None, "b": "2026-10-20"}
+
+    with connection() as conn:
+        assert ingest.is_current(conn, path, root)
+        ingest.sync_collection_date(conn, path, root)
+    assert dates()["dados/federal/a.md"] == "2026-10-13"
+
+    old_file = law("b", "um")
+    del old_file["collected_at"]
+    args = ["importar", write(tmp_path / "c.gz", [old_file]), "--backup", str(tmp_path / "d.gz"), "--sim"]
+    assert transfer.main(args) == 0
+    assert dates()["b"] is None
