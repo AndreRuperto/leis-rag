@@ -104,3 +104,34 @@ Custo a mais, na mesma conta (só memória, sempre ligado): US$ 1,9 a 2,2 por m�
 Os limites da seção anterior continuam valendo. As perguntas são as mesmas já usadas para escolher o modelo, então servem
 para ver que nada piorou, não para provar que o int8 nas leis é melhor. Bruto da primeira tabela:
 `2026-12-22-onnx-leis-*.json` (`avaliar.py`, no Windows).
+
+## Palavras comuns fora da busca (regra escrita antes de medir, 23/12/2026)
+O Postgres já descarta "que", "quem", "para", "como". Sobram palavras de pergunta como "pode" (em 34% dos trechos), "posso",
+"quanto", "quais" e "ser". A lista foi feita pelo tipo da palavra (interrogativas, "poder/precisar/dever", verbos genéricos), não
+pelos erros da busca. São 40 perguntas novas em `avaliacao/perguntas-palavras-comuns.txt`, escritas sem rodar nenhuma busca com elas.
+
+Candidatos: A, tirar as palavras só da busca "qualquer uma das palavras"; B, tirar também da busca "todas as palavras".
+Regra: entre A e B, vence o maior top 5 com vetores nas 102 perguntas antigas somadas; empate, o maior MRR@10; novo empate, A.
+O vencedor só entra no app se, com vetores, o top 5 não cair em nenhum dos três conjuntos e, só por palavras, subir nas 40 novas.
+
+**Resultado: não entrou no app.** Tirar as palavras piorou o top 5 com vetores nos três conjuntos. A e B deram o mesmo resultado.
+
+| Top 5 | Busca atual | Sem palavras comuns (A e B) | Perguntas ganhas / perdidas |
+|---|---|---|---|
+| 57 antigas, com vetores | 36 | 31 | 0 / 5 |
+| 45 de confirmação, com vetores | 26 | 25 | 0 / 1 |
+| 40 novas, com vetores | 21 | 18 | 1 / 4 |
+| 57 / 45 / 40, só palavras | 15 / 7 / 1 | 13 / 7 / 1 | |
+
+Exploração depois do resultado, para entender a causa (não serve para decidir). 142 perguntas somadas, com vetores:
+
+| Configuração | 1º lugar | Top 5 |
+|---|---|---|
+| Busca atual (palavras com peso 0,25) | 36 | 83 |
+| Vetores sozinhos | 47 | 85 |
+| BM25, em que palavra rara vale mais, com peso 0,25 | 39 | 81 |
+
+Pista para testar: em pergunta em linguagem comum, as palavras quase não ajudam e atrapalham o 1º lugar. Falta medir buscas curtas
+("Art. 5º", "Lei 8.078"), que não existem no gabarito e dependem das palavras. Exige perguntas novas.
+Refazer: `python -m avaliacao.palavras_comuns ARQ.json` e `python -m avaliacao.raridade ARQ.json`, com `EMBEDDINGS_ENABLED=1`.
+Brutos: `2026-12-23-palavras-comuns.json` e `2026-12-23-raridade.json` (posição do artigo certo em cada pergunta).

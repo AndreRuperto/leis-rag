@@ -67,3 +67,12 @@ def test_article_number_above_999_keeps_full_label():
     assert [label for label, _ in split_passages(body)] == [
         "Art. 999", "Art. 1.000", "Art. 1.015-A", "Art. 1.829"
     ]
+
+
+def test_collection_date_from_header_and_constitution():
+    law = "---\ntitulo: Lei\nbaixado_em: {}\n---\nArt. 1º Texto.\n"
+    assert parse_document(law.format("2026-10-13"), "federal/a.md")["collected_at"] == "2026-10-13"
+    assert parse_document(law.format("ontem"), "federal/a.md")["collected_at"] == ""
+    text = "# Constituição\n\n> Fonte: [texto](https://exemplo.br/), obtido em 2026-10-20. Nota.\n\nArt. 1º Texto.\n"
+    assert parse_document(text, "constituicao.md")["collected_at"] == "2026-10-20"
+    assert parse_document("Art. 1º Documento obtido em 2020-01-01.", "federal/a.md")["collected_at"] == ""
