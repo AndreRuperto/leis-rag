@@ -1,6 +1,6 @@
 # Próximos passos
 
-**Data:** 22/12/2026 · **Branch:** `main` (PRs 18 a 23 mergeados)
+**Data:** 23/12/2026 · **Branch:** `main` (PRs 18 a 24 mergeados, nenhuma branch em andamento)
 
 ## Feito
 - [x] 57 perguntas com gabarito conferido no texto e script de medição (`avaliacao/`)
@@ -18,11 +18,12 @@
 - [x] 22/12/2026, 23h47: vetores ligados no site e conferidos com as 102 perguntas
 - [x] 23/12/2026: palavras comuns testadas e **não adotadas** (pioraram o top 5; ver `docs/measurements/README.md`)
 - [x] 23/12/2026: data da coleta em cada resultado, no ar; as 16 leis com data no banco do site desde 14h24
-- [x] 23/12/2026: páginas HTML com `Cache-Control: no-cache`, para o navegador não mostrar versão antiga depois de publicar
+- [x] 23/12/2026: páginas HTML com `Cache-Control: no-cache`, para o navegador não mostrar versão antiga depois de publicar;
+  no ar desde 19h e conferido em `/`, `/sobre` e `/sobre/` (PR 24)
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
-- Site no ar: versão do PR 23 (`9b40b203181` em `deploy/railway-slim`), 16 leis, **vetores ligados** (`INSTALL_EMBEDDINGS=1` e
+- Site no ar: versão do PR 24 (`c618699153b` em `deploy/railway-slim`), 16 leis, **vetores ligados** (`INSTALL_EMBEDDINGS=1` e
   `EMBEDDINGS_ENABLED=1` no `leis-web`). Medido no próprio site, por HTTP, uma rodada:
 
   | Acertos no top 5 | Por palavras | Com vetores | No PC, com vetores |
