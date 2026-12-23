@@ -35,7 +35,8 @@
 - O banco (`leis-db`) não tem endereço público: `python -m app.transfer` roda dentro do `leis-web`, por `railway ssh`, com o
   arquivo enviado pela entrada do comando. O SSH às vezes responde `unavailable` sem rodar nada; é só repetir.
 - **Atenção:** o serviço `leis-indexador` usa o mesmo banco e roda todo domingo às 3h (`app.official_import`: penal, civil, CLT,
-  CDC). Até agora nada dele entrou no banco. Se um dia conseguir, cria cópias dessas leis em `dados/federal/codigos/`, sem vetor.
+  CDC). As 8 execuções, de 09/11 a 20/12/2026, falharam (`railway cron list`); na de 20/12, o site do governo derrubou a conexão
+  ou devolveu página sem artigos. Se um dia funcionar, cria cópias dessas leis em `dados/federal/codigos/`, sem vetor.
 - O Railway passou a pedir aprovação para publicar (`NEEDS_APPROVAL`): depois de um merge que mude `app/` ou o `Dockerfile`,
   o André aprova a publicação mais recente do `leis-web`. O status do GitHub fica em "in_progress" e não serve para conferir;
   usar `railway deployment list --service leis-web`. Causa não confirmada (os commits são do `github-actions[bot]`).
@@ -43,7 +44,15 @@
 
 ## Próximos, em ordem
 - [ ] Conferir a fatura do Railway depois de uma semana (a estimativa era US$ 2 a mais por mês, só de memória)
-- [ ] André decide: desligar o agendamento do `leis-indexador`, que ficou sem função com as leis já no banco
+- [ ] **Decisão pendente do André, antes de domingo, 27/12, 3h:** desligar o agendamento do `leis-indexador`
+  - Opinião do Claude: desligar só o agendamento e manter o serviço. Segunda opinião (22/12/2026): igual, e remover o serviço
+    se em 60 dias ninguém precisar dele
+  - Contra: serviço parado vira lixo esquecido; remover de vez já seria mais limpo, e o código continua no Git
+  - Primeiro passo: antes de tirar o agendamento, pôr `--dry-run` no comando de início, que não grava no banco. A documentação do
+    Railway não diz se, sem agendamento, o serviço passa a rodar a cada publicação
+  - Junto: corrigir o `IMPORTACAO_OFICIAL.md`, que ainda recomenda a rotina semanal
+- [ ] Atualização das leis: mostrar no site a data da coleta (`baixado_em` nos arquivos de `dados/`) e, a cada trimestre, recoletar,
+  medir com as perguntas e carregar com `app.transfer`
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
 - [ ] Tirar palavras comuns da busca por palavras ("quem", "posso", "quantos"), que puxam artigos errados
 - [ ] Testar um reordenador (reranker) sobre os 50 primeiros e pôr o nome da lei no texto do vetor
