@@ -22,8 +22,18 @@
 - A importação pelos sites do governo (fase 0 do plano) não é mais necessária para os códigos: o texto está em `dados/`.
 
 ## Próximos, em ordem
-- [ ] André decide: ligar os vetores no site (cerca de US$ 2 a mais por mês, só de memória)
-- [ ] Se sim: `INSTALL_EMBEDDINGS=1` e `EMBEDDINGS_ENABLED=1` no Railway, levar as 16 leis com vetores para o banco e medir lá
+- [ ] **Decisão pendente do André:** ligar os vetores no site com as 16 leis (cerca de US$ 2 a mais por mês, só de memória)
+  - Opinião do Claude: ligar, já com as 16 leis. Segunda opinião (22/12/2026): também ligar, em duas etapas.
+  - Contra: quase ninguém usa o site, o gabarito não foi revisado e o top 5 ainda erra cerca de 4 em 10.
+- [ ] Se sim, primeiro passo (cerca de um dia no total, na conta do subagente): comando de carga separado do `avaliacao/indexar.py`,
+  ensaiado em Postgres local vazio e em outro só com a Constituição
+  - Etapa 1: backup, carga das 16 leis com vetores numa transação e conferência: 16 leis, 7.607 trechos, nenhum sem vetor.
+    A Constituição tem que ser recarregada: a importação pula arquivo sem mudança mesmo que falte o vetor, e com os vetores
+    ligados ela sumiria dos primeiros resultados, sem erro
+  - Etapa 2: `INSTALL_EMBEDDINGS=1` e `EMBEDDINGS_ENABLED=1`, repetir as 102 perguntas lá e desligar se perder mais de 3
+    acertos no top 5 em algum conjunto
+  - Antes da etapa 2: se o modelo falhar, a busca tem que voltar para as palavras (hoje ela dá erro)
+  - Memória: o `leis-web` tem teto de 500 MB no Railway; o pico medido no PC foi 371 MB, com uma busca por vez
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
 - [ ] Tirar palavras comuns da busca por palavras ("quem", "posso", "quantos"), que puxam artigos errados
 - [ ] Testar um reordenador (reranker) sobre os 50 primeiros e pôr o nome da lei no texto do vetor
