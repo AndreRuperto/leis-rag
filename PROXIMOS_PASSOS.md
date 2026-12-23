@@ -15,13 +15,22 @@
 - [x] Se o modelo falhar, a busca volta para as palavras; `/api/stats` mostra `semantic_search` (`off`, `not_loaded`, `ready`, `failed`)
 - [x] A importação da partida só carrega o modelo se houver o que indexar, e refaz lei sem vetor quando os vetores estão ligados
 - [x] 22/12/2026, 23h35: 16 leis com vetores no banco do site (7.607 trechos, nenhum sem vetor), ainda por palavras
+- [x] 22/12/2026, 23h47: vetores ligados no site e conferidos com as 102 perguntas
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
-- Site no ar: versão do PR 22 (`e4bf9488655` em `deploy/railway-slim`), 16 leis, vetores desligados. As 102 perguntas do
-  gabarito respondem igual ao banco local por palavras: top 5 de 26% (57 perguntas) e 16% (45).
-- Com mais leis e só palavras, algumas buscas pioraram: em "liberdade de expressão", o Art. 5º caiu do 1º para o 5º lugar.
-  No banco local, com os vetores ligados, ele volta ao 1º.
+- Site no ar: versão do PR 22 (`e4bf9488655` em `deploy/railway-slim`), 16 leis, **vetores ligados** (`INSTALL_EMBEDDINGS=1` e
+  `EMBEDDINGS_ENABLED=1` no `leis-web`). Medido no próprio site, por HTTP, uma rodada:
+
+  | Acertos no top 5 | Por palavras | Com vetores | No PC, com vetores |
+  |---|---|---|---|
+  | 57 perguntas | 15 (26%) | 36 (63%) | 36 (63%) |
+  | 45 perguntas | 7 (16%) | 25 (56%) | 26 (58%) |
+
+  Tempo por busca visto do PC: p50 de 415 ms antes e 418 ms depois. Memória: pico de 348 MB no contêiner (teto de 500 MB),
+  com até 10 buscas juntas e nenhum erro.
+- Desligar os vetores: `EMBEDDINGS_ENABLED=0` no `leis-web`; a busca volta para as palavras. Voltar também os dados: `importar`
+  o backup com `--remover-outras`.
 - Cópia do banco do site antes da carga: `C:\backup-leis-rag\2026-12-22-site-antes-das-16-leis.jsonl.gz` (só no PC).
 - O banco (`leis-db`) não tem endereço público: `python -m app.transfer` roda dentro do `leis-web`, por `railway ssh`, com o
   arquivo enviado pela entrada do comando. O SSH às vezes responde `unavailable` sem rodar nada; é só repetir.
@@ -33,14 +42,7 @@
 - A importação pelos sites do governo (fase 0 do plano) não é mais necessária para os códigos: o texto está em `dados/`.
 
 ## Próximos, em ordem
-- [ ] **Decisão pendente do André:** ligar os vetores no site com as 16 leis (cerca de US$ 2 a mais por mês, só de memória)
-  - Opinião do Claude: ligar, já com as 16 leis. Segunda opinião (22/12/2026): também ligar, em duas etapas.
-  - Contra: quase ninguém usa o site, o gabarito não foi revisado e o top 5 ainda erra cerca de 4 em 10.
-- [ ] Se sim, com o código desta branch já no ar:
-  - No Railway: `INSTALL_EMBEDDINGS=1` e `EMBEDDINGS_ENABLED=1`, repetir as 102 perguntas lá e desligar se perder mais de 3
-    acertos no top 5 em algum conjunto
-  - Voltar atrás: desligar `EMBEDDINGS_ENABLED`; para voltar também os dados, `importar` o backup com `--remover-outras`
-  - Memória: o `leis-web` tem teto de 500 MB. No ensaio, com esse teto e até 40 buscas juntas, o serviço não caiu
+- [ ] Conferir a fatura do Railway depois de uma semana (a estimativa era US$ 2 a mais por mês, só de memória)
 - [ ] André decide: desligar o agendamento do `leis-indexador`, que ficou sem função com as leis já no banco
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
 - [ ] Tirar palavras comuns da busca por palavras ("quem", "posso", "quantos"), que puxam artigos errados
