@@ -18,6 +18,7 @@
 - [x] 22/12/2026, 23h47: vetores ligados no site e conferidos com as 102 perguntas
 - [x] 23/12/2026: palavras comuns testadas e **não adotadas** (pioraram o top 5; ver `docs/measurements/README.md`)
 - [x] 23/12/2026: data da coleta em cada resultado, no ar; as 16 leis com data no banco do site desde 14h24
+- [x] 23/12/2026: páginas HTML com `Cache-Control: no-cache`, para o navegador não mostrar versão antiga depois de publicar
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
@@ -49,8 +50,6 @@
 
 ## Próximos, em ordem
 - [ ] Conferir a fatura do Railway depois de uma semana (a estimativa era US$ 2 a mais por mês, só de memória)
-- [ ] Página guardada pelo navegador: `/` e `/sobre` saem sem `Cache-Control`, e quem já visitou pode ver a versão antiga depois de
-  uma publicação (visto em 23/12). Conserto: `Cache-Control: no-cache` nas páginas HTML em `app/main.py`, com teste
 - [ ] A cada trimestre: recoletar as leis em `dados/`, medir com as perguntas e carregar com `app.transfer`
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
 - [ ] Testar vetores sozinhos em perguntas comuns, mantendo as palavras para buscas curtas ("Art. 5º", "Lei 8.078"); pede perguntas novas
