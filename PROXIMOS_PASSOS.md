@@ -44,12 +44,12 @@
 
 ## Próximos, em ordem
 - [ ] Conferir a fatura do Railway depois de uma semana (a estimativa era US$ 2 a mais por mês, só de memória)
-- [ ] **Decisão pendente do André, antes de domingo, 27/12, 3h:** desligar o agendamento do `leis-indexador`
-  - Opinião do Claude: desligar só o agendamento e manter o serviço. Segunda opinião (22/12/2026): igual, e remover o serviço
-    se em 60 dias ninguém precisar dele
-  - Contra: serviço parado vira lixo esquecido; remover de vez já seria mais limpo, e o código continua no Git
-  - Primeiro passo: antes de tirar o agendamento, pôr `--dry-run` no comando de início, que não grava no banco. A documentação do
-    Railway não diz se, sem agendamento, o serviço passa a rodar a cada publicação
+- [ ] **Desligar o agendamento do `leis-indexador`** (o André aprovou em 23/12/2026; falta limpar o campo no painel)
+  - Feito: o comando do serviço agora termina em `--dry-run`, que baixa e confere, mas não grava no banco
+  - Falta: no painel do Railway, `leis-indexador` > Settings > Cron Schedule, apagar o valor e publicar. A CLI
+    (`railway environment edit`) respondeu "committed" com `null` e com vazio, mas o agendamento continuou lá
+  - Conferir depois: `railway cron list --service leis-indexador`, e se o serviço rodou ao publicar sem agendamento
+  - Remover o serviço se em 60 dias ninguém precisar dele (segunda opinião, 22/12/2026)
   - Junto: corrigir o `IMPORTACAO_OFICIAL.md`, que ainda recomenda a rotina semanal
 - [ ] Atualização das leis: mostrar no site a data da coleta (`baixado_em` nos arquivos de `dados/`) e, a cada trimestre, recoletar,
   medir com as perguntas e carregar com `app.transfer`
