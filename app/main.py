@@ -11,7 +11,7 @@ from openai import OpenAIError
 from pydantic import BaseModel, Field
 
 from .db import connection, init_db
-from .search import answer_with_evidence, search
+from .search import answer_with_evidence, search, semantic_status
 from .usage_guard import ai_configured, web_configured, authorize_paid_ai
 
 
@@ -74,7 +74,7 @@ def stats():
     with connection() as conn:
         laws = conn.execute("SELECT count(*) FROM laws").fetchone()[0]
         passages = conn.execute("SELECT count(*) FROM passages").fetchone()[0]
-    return {"laws": laws, "passages": passages}
+    return {"laws": laws, "passages": passages, "semantic_search": semantic_status()}
 
 
 @app.get("/api/capabilities")
