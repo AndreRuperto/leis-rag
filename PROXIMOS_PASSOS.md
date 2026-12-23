@@ -1,6 +1,6 @@
 # Próximos passos
 
-**Data:** 22/12/2026 · **Branch:** `feat/carga-e-volta` (PRs 18 a 21 já na `main`)
+**Data:** 22/12/2026 · **Branch:** `main` (PRs 18 a 22 mergeados)
 
 ## Feito
 - [x] 57 perguntas com gabarito conferido no texto e script de medição (`avaliacao/`)
@@ -14,11 +14,19 @@
 - [x] Comando de carga entre bancos (`python -m app.transfer --help`), ensaiado em banco vazio e em outro igual ao do site
 - [x] Se o modelo falhar, a busca volta para as palavras; `/api/stats` mostra `semantic_search` (`off`, `not_loaded`, `ready`, `failed`)
 - [x] A importação da partida só carrega o modelo se houver o que indexar, e refaz lei sem vetor quando os vetores estão ligados
+- [x] 22/12/2026, 23h35: 16 leis com vetores no banco do site (7.607 trechos, nenhum sem vetor), ainda por palavras
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
-- Site no ar: versão do PR 21 (`432a83c6a4b` em `deploy/railway-slim`), vetores desligados, só a Constituição, por palavras.
-  As quatro buscas de teste responderam igual antes e depois da publicação.
+- Site no ar: versão do PR 22 (`e4bf9488655` em `deploy/railway-slim`), 16 leis, vetores desligados. As 102 perguntas do
+  gabarito respondem igual ao banco local por palavras: top 5 de 26% (57 perguntas) e 16% (45).
+- Com mais leis e só palavras, algumas buscas pioraram: em "liberdade de expressão", o Art. 5º caiu do 1º para o 5º lugar.
+  No banco local, com os vetores ligados, ele volta ao 1º.
+- Cópia do banco do site antes da carga: `C:\backup-leis-rag\2026-12-22-site-antes-das-16-leis.jsonl.gz` (só no PC).
+- O banco (`leis-db`) não tem endereço público: `python -m app.transfer` roda dentro do `leis-web`, por `railway ssh`, com o
+  arquivo enviado pela entrada do comando. O SSH às vezes responde `unavailable` sem rodar nada; é só repetir.
+- **Atenção:** o serviço `leis-indexador` usa o mesmo banco e roda todo domingo às 3h (`app.official_import`: penal, civil, CLT,
+  CDC). Até agora nada dele entrou no banco. Se um dia conseguir, cria cópias dessas leis em `dados/federal/codigos/`, sem vetor.
 - O Railway passou a pedir aprovação para publicar (`NEEDS_APPROVAL`): depois de um merge que mude `app/` ou o `Dockerfile`,
   o André aprova a publicação mais recente do `leis-web`. O status do GitHub fica em "in_progress" e não serve para conferir;
   usar `railway deployment list --service leis-web`. Causa não confirmada (os commits são do `github-actions[bot]`).
@@ -29,13 +37,11 @@
   - Opinião do Claude: ligar, já com as 16 leis. Segunda opinião (22/12/2026): também ligar, em duas etapas.
   - Contra: quase ninguém usa o site, o gabarito não foi revisado e o top 5 ainda erra cerca de 4 em 10.
 - [ ] Se sim, com o código desta branch já no ar:
-  - Etapa 1, carga (o site segue por palavras): exportar do banco local com `EMBEDDINGS_ENABLED=1`; no `DATABASE_URL` do site,
-    rodar `importar` sem `--sim` (simula) e depois com `--backup`, `--servidor` e `--sim`; conferir com `status`: 16 leis,
-    7.607 trechos, nenhum sem vetor. A partir daqui o site já busca nas 16 leis, por palavras
-  - Etapa 2: `INSTALL_EMBEDDINGS=1` e `EMBEDDINGS_ENABLED=1`, repetir as 102 perguntas lá e desligar se perder mais de 3
+  - No Railway: `INSTALL_EMBEDDINGS=1` e `EMBEDDINGS_ENABLED=1`, repetir as 102 perguntas lá e desligar se perder mais de 3
     acertos no top 5 em algum conjunto
   - Voltar atrás: desligar `EMBEDDINGS_ENABLED`; para voltar também os dados, `importar` o backup com `--remover-outras`
   - Memória: o `leis-web` tem teto de 500 MB. No ensaio, com esse teto e até 40 buscas juntas, o serviço não caiu
+- [ ] André decide: desligar o agendamento do `leis-indexador`, que ficou sem função com as leis já no banco
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
 - [ ] Tirar palavras comuns da busca por palavras ("quem", "posso", "quantos"), que puxam artigos errados
 - [ ] Testar um reordenador (reranker) sobre os 50 primeiros e pôr o nome da lei no texto do vetor
