@@ -144,6 +144,17 @@ def encode_texts(model, texts, kind):
     return model.encode(texts, show_progress_bar=False, normalize_embeddings=True)
 
 
+def is_current(conn, path, data_root):
+    """Diz se o arquivo já está no banco. Com os vetores ligados, lei sem vetor conta como desatualizada:
+    ela ficaria fora da busca por significado e sumiria dos resultados sem erro."""
+    db_path = f"dados/{path.resolve().relative_to(data_root.resolve()).as_posix()}"
+    checksum = hashlib.sha256(path.read_text(encoding="utf-8-sig").encode("utf-8")).hexdigest()
+    row = conn.execute("""SELECT l.checksum, EXISTS (SELECT 1 FROM passages p
+                              WHERE p.law_id = l.id AND p.embedding IS NULL)
+                          FROM laws l WHERE l.path = %s""", (db_path,)).fetchone()
+    return bool(row) and row[0] == checksum and not (row[1] and os.getenv("EMBEDDINGS_ENABLED", "0") == "1")
+
+
 def index_file(conn, path, data_root, model=None, force=False):
     relative = path.resolve().relative_to(data_root.resolve()).as_posix()
     raw = path.read_text(encoding="utf-8-sig")
@@ -220,7 +231,7 @@ def main():
     if args.limit < 1:
         parser.error("--limit deve ser maior que zero")
 
-    model = encoder()
+    model, loaded = None, False
     totals = {"indexed": 0, "unchanged": 0, "empty": 0, "passages": 0}
     with connection() as conn:
         init_db(conn)
@@ -229,7 +240,12 @@ def main():
             if i >= args.limit:
                 break
             try:
-                result, count = index_file(conn, path, data_root, model, args.force)
+                if not args.force and is_current(conn, path, data_root):
+                    result, count = "unchanged", 0
+                else:
+                    if not loaded:   # só carrega o modelo se houver o que indexar
+                        model, loaded = encoder(), True
+                    result, count = index_file(conn, path, data_root, model, force=True)
                 conn.commit()
                 totals[result] += 1
                 totals["passages"] += count
