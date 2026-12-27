@@ -1,6 +1,6 @@
 # Próximos passos
 
-**Data:** 27/12/2026 · **Branch:** `fix/codigos-artigo-e-vigencia` (em revisão, fora do ar; `main` com os PRs 18 a 24)
+**Data:** 27/12/2026 · **Branch:** `fix/codigos-artigo-e-vigencia` (PR 25, em revisão, fora do ar; `main` com os PRs 18 a 24)
 
 ## Feito
 - [x] 57 perguntas com gabarito conferido no texto e script de medição (`avaliacao/`)
