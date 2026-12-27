@@ -4,7 +4,7 @@ import pytest
 
 from app import ingest
 from app.onnx_encoder import token_ids
-from app.search import fuse
+from app.search import _context, fuse, pin
 
 
 def rows(*ids):
@@ -23,6 +23,19 @@ def test_without_vectors_keeps_lexical_ranking_and_score():
 
 def test_vectors_outweigh_words_and_agreement_wins():
     assert order(fuse(rows(1, 2), rows(3, 2))) == [2, 3, 1]
+
+
+def test_requested_article_comes_first_without_repeating():
+    ranked = fuse(rows(1, 2, 3), [])
+    assert order(pin(rows(2), ranked)) == [2, 1, 3]
+    assert pin([], ranked) == ranked
+
+
+def test_ai_context_carries_the_validity_notice():
+    text = _context([{"title": "Lei", "article": "Art. 757", "text": "Pelo contrato",
+                      "notices": [{"text": "Artigo revogado.", "source_url": "https://exemplo"}]}, {"text": "x"}])
+    assert "Aviso de vigência: Artigo revogado.\nFonte cadastrada" in text
+    assert text.count("Aviso de vigência") == 1
 
 
 def test_default_model_uses_e5_prefixes(monkeypatch):

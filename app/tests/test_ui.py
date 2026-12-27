@@ -225,3 +225,22 @@ def test_javascript_parses(tmp_path):
     result = subprocess.run([node, "--check", str(js)], text=True,
                             capture_output=True, check=False)
     assert result.returncode == 0, result.stderr
+
+
+def test_card_text_drops_markdown_asterisks():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node ausente")
+    functions = "".join(re.search(rf"    function {name}\(.*?\n    }}\n", HTML, re.S).group(0)
+                        for name in ("plainText", "sourceTitle"))
+    script = functions + """
+      console.log(JSON.stringify([
+        plainText("**Art. 18.** Os fornecedores... *(Vide Lei nº 1)*"),
+        plainText('letra "*c*" do ***caput*** e 2 * 3 * 4'),
+        sourceTitle({title: "Lei nº 8.078 de 11/09/1990", law_name: "Código de Defesa do Consumidor"}),
+        sourceTitle({title: "Lei nº 1", law_name: null}),
+      ]));"""
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, check=True, encoding="utf-8").stdout
+    assert json.loads(out) == [
+        "Art. 18. Os fornecedores... (Vide Lei nº 1)", 'letra "c" do caput e 2 * 3 * 4',
+        "Código de Defesa do Consumidor · Lei nº 8.078 de 11/09/1990", "Lei nº 1"]
