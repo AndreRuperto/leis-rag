@@ -2,6 +2,7 @@
 import logging
 import os
 import re
+import threading
 from functools import lru_cache
 from urllib.parse import quote
 
@@ -20,6 +21,8 @@ LEXICAL_WEIGHT = 0.25
 
 
 _semantic_error = False
+# lru_cache não segura chamadas simultâneas: sem isto, cada busca carrega um modelo e a memória do servidor estoura.
+_model_lock = threading.Lock()
 
 
 @lru_cache(maxsize=1)
@@ -37,7 +40,8 @@ def question_vector(question):
     global _semantic_error
     if os.getenv("EMBEDDINGS_ENABLED", "0") != "1":
         return None
-    model = embedding_model()
+    with _model_lock:
+        model = embedding_model()
     if model is None:
         _semantic_error = True
         return None
