@@ -311,6 +311,8 @@
     .source-status.is-valid{background:var(--status-bg);border-color:var(--success);color:var(--success)}
     .source-status.is-warn{border-color:var(--warning);color:var(--warning)}
     .source-status.is-revoked{border-color:var(--error);color:var(--error)}
+    .source-notice{border:1px solid var(--warning);border-radius:10px;background:var(--surface-tint);color:var(--ink);padding:10px 14px;margin:12px 0;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+    .source-notice a{font-weight:750}
     .links{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px;margin-top:16px;font-size:12px}
     .links a{font-weight:750}
     .links button{border:0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:12px;font-weight:750}
@@ -1094,6 +1096,16 @@
       return "";
     }
 
+    // O acervo guarda o texto em Markdown. No cartão, tira só os asteriscos de negrito e itálico.
+    function plainText(value) {
+      return String(value || "").replace(/\*{1,3}(?=\S)([^*\n]*[^*\s])\*{1,3}/g, "$1");
+    }
+
+    function sourceTitle(source) {
+      const title = source.title || "Norma sem título informado";
+      return source.law_name && !title.includes(source.law_name) ? source.law_name + " · " + title : title;
+    }
+
     function render(data, mode) {
       result.replaceChildren();
       const sources = Array.isArray(data.sources) ? data.sources : [];
@@ -1147,7 +1159,7 @@
         top.appendChild(make("span", "tag", source.article || "Trecho legislativo"));
         top.appendChild(make("span", "ref", "[" + (index + 1) + "] " + (source.sphere || "Origem não informada") + (source.uf ? " · " + source.uf : "")));
         card.appendChild(top);
-        card.appendChild(make("h3", "", source.title || "Norma sem título informado"));
+        card.appendChild(make("h3", "", sourceTitle(source)));
 
         const metas = [];
         if (source.law_type) metas.push(String(source.law_type));
@@ -1162,7 +1174,14 @@
           const status = make("span", "source-status " + statusStyle(source.status), "Situação informada no acervo: " + String(source.status).slice(0, 65));
           card.appendChild(status);
         }
-        const legalText = make("p", "", source.text || "Trecho não disponível.");
+        const notices = Array.isArray(source.notices) ? source.notices : [];
+        notices.forEach(notice => {
+          const box = make("div", "source-notice", notice.text + " ");
+          addExternalLink(box, "Ver a lei no Planalto ↗", notice.source_url);
+          card.appendChild(box);
+        });
+        const lawText = plainText(source.text);
+        const legalText = make("p", "", lawText || "Trecho não disponível.");
         card.appendChild(legalText);
         const links = make("div", "links");
         if (String(source.text || "").length > 700) {
@@ -1182,7 +1201,8 @@
         copy.type = "button";
         copy.addEventListener("click", async () => {
           try {
-            const content = (source.title || "") + " — " + (source.article || "") + "\n" + (source.text || "")
+            const content = sourceTitle(source) + " — " + (source.article || "") + "\n"
+              + notices.map(notice => "Aviso: " + notice.text + "\n").join("") + lawText
               + "\n" + (source.source_url || source.repository_url || "");
             await navigator.clipboard.writeText(content);
             copy.textContent = "Copiado ✓";

@@ -3,6 +3,7 @@
 Habilitado somente se TEST_DATABASE_URL estiver definido.
 """
 import os
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 from app.db import connection, init_db
 from app.ingest import index_file
 from app.main import app
+from app.search import search
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("TEST_DATABASE_URL"),
@@ -67,3 +69,26 @@ def test_ingest_and_query_postgresql(tmp_path, monkeypatch):
     finally:
         with connection() as conn:
             conn.execute("DELETE FROM laws WHERE path = %s", (db_path,))
+
+
+def test_article_number_search_postgresql(tmp_path, monkeypatch):
+    """O artigo pedido pelo número vem primeiro, e sigla com número não derruba a busca."""
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("EMBEDDINGS_ENABLED", "0")
+    root = Path(__file__).resolve().parents[2]
+    code = "dados/federal/leis-ordinarias/2002/lei-10406-2002-01-10.md"
+    try:
+        with connection() as conn:
+            init_db(conn)
+            index_file(conn, root / code, root / "dados")
+        for question in ("artigo 186 do Código Civil", "CC 186"):
+            first = search(question)[0]
+            assert (first["article"], first["law_name"]) == ("Art. 186", "Código Civil")
+        revoked = search("art. 757 do Código Civil")[0]
+        assert revoked["article"] == "Art. 757" and revoked["status"].startswith("Revogado")
+        assert revoked["notices"][0]["source_url"].startswith("https://www.planalto.gov.br/")
+        assert search("art. 186 do Código Civil", law_type="Decreto-Lei") == []
+        assert isinstance(search("??"), list)
+    finally:
+        with connection() as conn:
+            conn.execute("DELETE FROM laws WHERE path = %s", (code,))

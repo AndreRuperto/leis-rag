@@ -1,6 +1,6 @@
 # Próximos passos
 
-**Data:** 23/12/2026 · **Branch:** `main` (PRs 18 a 24 mergeados, nenhuma branch em andamento)
+**Data:** 27/12/2026 · **Branch:** `fix/codigos-artigo-e-vigencia` (em revisão, fora do ar; `main` com os PRs 18 a 24)
 
 ## Feito
 - [x] 57 perguntas com gabarito conferido no texto e script de medição (`avaliacao/`)
@@ -20,6 +20,23 @@
 - [x] 23/12/2026: data da coleta em cada resultado, no ar; as 16 leis com data no banco do site desde 14h24
 - [x] 23/12/2026: páginas HTML com `Cache-Control: no-cache`, para o navegador não mostrar versão antiga depois de publicar;
   no ar desde 19h e conferido em `/`, `/sobre` e `/sobre/` (PR 24)
+
+## Em revisão nesta branch
+- [x] Busca por número: "art. 121 do Código Penal", "CC 186" ou "art. 49 da Lei 8.078" traz o artigo em primeiro (`app/referencia.py`)
+- [x] "CC 186" e outras buscas só com sigla e número davam erro 500 no banco; agora respondem
+- [x] Avisos de vigência no cartão e no contexto da IA, conferidos no Planalto em 27/12/2026 (`app/vigencia.py`):
+  seguros do Código Civil (757 a 802 e 206, § 1º, II) revogados pela Lei 15.040/2024; § 6º do art. 206 (Lei 15.579/2026);
+  licença-paternidade de 5 dias até 31/12/2026 e 10 a partir de 01/01/2027 (Lei 15.371/2026). A troca de ano é automática.
+- [x] Cartão com o nome do código no título e sem asteriscos
+- [x] Lei 15.040/2024 na lista de indexação (`avaliacao/leis.json`); ainda falta gerar os vetores e carregar
+
+Para publicar:
+1. Merge na `main` e aprovar a publicação do `leis-web` no Railway. Só isso já põe no ar tudo acima, menos o texto da Lei 15.040:
+   não mexe no banco nem nos vetores.
+2. Conferir no site: `art. 121 do código penal`, `CC 186`, `art. 757 do código civil` e `licença-paternidade`.
+3. Depois, no PC: `EMBEDDINGS_ENABLED=1 python -m avaliacao.indexar`, medir com `python -m avaliacao.avaliar`
+   e carregar com `app.transfer` (com `--backup`).
+4. Depois de 01/01/2027: recoletar CC, CLT e Lei 8.213. Os avisos presos à coleta antiga somem sozinhos.
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
@@ -54,7 +71,9 @@
 - [ ] A cada trimestre: recoletar as leis em `dados/`, medir com as perguntas e carregar com `app.transfer`
 - [ ] Rodar no CI o teste com o modelo real (hoje ele é pulado lá, por falta das dependências)
 - [ ] Testar vetores sozinhos em perguntas comuns, mantendo as palavras para buscas curtas ("Art. 5º", "Lei 8.078"); pede perguntas novas
-- [ ] No cartão do resultado, `**Art. 18.**` aparece com os asteriscos, e o título não diz "Código de Defesa do Consumidor"
+- [ ] Perguntas do dia a dia em que o artigo certo não aparece nos 8 primeiros (medido no site em 27/12/2026, 9 de 32): incapaz (CC 3 e 4),
+  home office (CLT 75-B e 75-C), acordo de saída (CLT 484-A), perseguição (CP 147-A), injúria (CP 140), ameaça (CP 147), CDC 10, 14 e 28
+- [ ] Leis que alteram outras (como a 15.371) têm artigos entre aspas, e o importador os separa como se fossem dela
 - [ ] Testar um reordenador (reranker) sobre os 50 primeiros e pôr o nome da lei no texto do vetor
 - [ ] Revisar o gabarito com alguém do direito
 - [ ] Demonstração da IA sem código de acesso, com teto de gasto; tela e README com o antes e depois

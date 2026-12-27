@@ -10,6 +10,8 @@ from psycopg.rows import dict_row
 from .db import connection
 from .ingest import encode_texts, encoder
 from .legal_guides import match_guide, editorial_answer
+from .referencia import labels, law_name, order_occurrences, references
+from .vigencia import notices_for
 
 log = logging.getLogger(__name__)
 REPOSITORY = "https://github.com/AndreRuperto/leis-rag/blob/main/"
@@ -68,12 +70,40 @@ def fuse(lexical, vector_rows):
     return sorted(merged.values(), key=lambda item: item["rrf"], reverse=True)
 
 
+def pin(exact, ranked):
+    """Põe na frente o artigo pedido pelo número; o resto da busca continua na mesma ordem."""
+    asked = {row["id"] for row in exact}
+    return ([{"data": dict(row), "rrf": 1.0} for row in exact]
+            + [item for item in ranked if item["data"]["id"] not in asked])
+
+
 def _filters():
     return """
         AND (%s::text IS NULL OR l.sphere = %s)
         AND (%s::text IS NULL OR l.uf = %s)
         AND (%s::text IS NULL OR l.law_type = %s)
     """
+
+
+def article_rows(conn, question, filter_params):
+    """Artigos pedidos pelo número e pela lei ("art. 155 do Código Penal"), na ordem da pergunta."""
+    found = {}
+    for path, article, last in references(question):
+        rows = conn.execute("""
+            SELECT p.id, p.label, p.content, l.path, l.title, l.sphere,
+                   l.uf, l.law_type, l.number, l.law_date, l.status,
+                   l.text_version, l.source_url, l.collected_at, 1::float AS score
+            FROM passages p
+            JOIN laws l ON l.id = p.law_id
+            WHERE l.path = %s
+              AND replace(split_part(p.label, ' (parte ', 1), ' ', '') = ANY(%s::text[])
+        """ + _filters() + """
+            ORDER BY p.ordinal ASC
+            LIMIT 20
+        """, (path, labels(article), *filter_params)).fetchall()
+        for row in order_occurrences(rows, last):
+            found.setdefault(row["id"], row)
+    return list(found.values())
 
 
 def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
@@ -84,9 +114,11 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
     filter_params = (sphere, sphere, uf, uf, law_type, law_type)
     guide = match_guide(question)
     words = re.findall(r"[^\W\d_]{3,}", question.lower(), flags=re.UNICODE)[:14]
-    or_query = " | ".join(words) if words else question.replace("'", "")
+    # Só com siglas e números ("CC 186") não sobra palavra: usa os pedaços, porque texto cru dá erro no to_tsquery.
+    or_query = " | ".join(words or re.findall(r"[^\W_]+", question.lower())[:14])
     with connection() as conn:
         conn.row_factory = dict_row
+        exact = article_rows(conn, question, filter_params)
         lexical = conn.execute("""
             SELECT p.id, p.label, p.content, l.path, l.title, l.sphere,
                    l.uf, l.law_type, l.number, l.law_date, l.status,
@@ -144,21 +176,24 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
                 LIMIT 50
             """, (vector, *filter_params, vector)).fetchall()
 
-    ranked = fuse(lexical, vector_rows)
+    ranked = pin(exact, fuse(lexical, vector_rows))
     answer = []
     for item in ranked[:limit]:
         row = item["data"]
+        notices = notices_for(row["path"], row["label"], row["content"], row["collected_at"])
         answer.append({
             "id": row["id"],
             "article": row["label"],
             "text": row["content"][:4000],
             "title": row["title"],
+            "law_name": law_name(row["path"]),
             "sphere": row["sphere"],
             "uf": row["uf"],
             "law_type": row["law_type"],
             "number": row["number"],
             "date": row["law_date"],
-            "status": row["status"],
+            "status": next((n["status"] for n in notices if n["status"]), row["status"]),
+            "notices": [{"text": n["text"], "source_url": n["source_url"]} for n in notices],
             "text_version": row["text_version"],
             "source_url": row["source_url"],
             "collected_at": row["collected_at"] or None,
@@ -255,6 +290,7 @@ def _web_citations(response):
 def _context(sources):
     return "\n\n".join(
         f"[{i}] {s.get('title') or 'Norma sem título'} — {s.get('article') or 'Trecho'}\n"
+        + "".join(f"Aviso de vigência: {n['text']}\n" for n in s.get("notices") or []) +
         f"Fonte cadastrada no acervo: "
         f"{s.get('source_url') or s.get('repository_url') or 'Não informada'}\n"
         f"Trecho:\n{(s.get('text') or '')[:3000]}"
