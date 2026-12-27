@@ -84,3 +84,38 @@ def test_real_model_gives_unit_vectors_close_in_meaning(monkeypatch):
     assert laws.shape == (2, 384)
     assert abs(float(question @ question) - 1) < 1e-4
     assert question @ laws[0] > question @ laws[1]
+
+
+def test_simultaneous_first_searches_load_the_model_once(monkeypatch):
+    """Cinco primeiras buscas juntas carregavam cinco modelos e derrubavam o servidor por falta de memória."""
+    import threading
+    import time
+    from app import search as module
+    loads = []
+
+    def slow_encoder():
+        loads.append(1)
+        time.sleep(0.05)
+        return object()
+
+    monkeypatch.setenv("EMBEDDINGS_ENABLED", "1")
+    monkeypatch.setattr(module, "encoder", slow_encoder)
+    monkeypatch.setattr(module, "encode_texts", lambda model, texts, kind: [[0.1]])
+    module.embedding_model.cache_clear()
+    try:
+        together = threading.Barrier(5)
+        vectors = []
+
+        def first_search():
+            together.wait()
+            vectors.append(module.question_vector("teste"))
+
+        threads = [threading.Thread(target=first_search) for _ in range(5)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    finally:
+        module.embedding_model.cache_clear()
+    assert len(loads) == 1
+    assert vectors == ["[0.10000000]"] * 5
