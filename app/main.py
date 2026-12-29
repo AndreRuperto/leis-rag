@@ -16,6 +16,9 @@ from .search import answer_with_evidence, article_notices, search, semantic_stat
 from .usage_guard import ai_configured, web_configured, authorize_paid_ai
 
 
+log = logging.getLogger(__name__)
+
+
 def drop_query_string(record):
     """A pergunta pode revelar um problema pessoal: o registro de acessos guarda só a rota."""
     if isinstance(record.args, tuple) and len(record.args) == 5:
@@ -174,6 +177,9 @@ def ask_api(
             allow_ai=can_use_ai,
         )
     except OpenAIError as exc:
+        # Só tipo e códigos: a mensagem do provedor pode repetir a pergunta ou parte da chave.
+        log.error("Falha no provedor de IA: %s, status %s, código %s, modo %s", type(exc).__name__,
+                  getattr(exc, "status_code", None), getattr(exc, "code", None), body.research_mode)
         raise HTTPException(
             status_code=502,
             detail="Não foi possível consultar o provedor de IA. A pesquisa segue disponível.",
