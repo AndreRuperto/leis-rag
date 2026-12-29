@@ -203,6 +203,7 @@
     .research-card input[type=radio]{
       position:absolute;opacity:0;width:1px;height:1px;left:15px;top:15px
     }
+    .provider-card{min-height:68px}
     .research-icon{
       flex:none;width:42px;height:42px;display:grid;place-items:center;
       background:var(--surface-alt);color:var(--brand);
@@ -440,6 +441,26 @@
               </label>
             </div>
           </fieldset>
+          <fieldset id="provider-switch" class="research-switch" hidden>
+            <legend>Quem responde?</legend>
+            <div class="research-options">
+              <label class="research-card provider-card">
+                <input type="radio" name="provider" value="openai" checked>
+                <span class="research-copy"><span class="research-title">API da OpenAI</span><small>Paga, sempre disponível</small></span>
+                <span class="research-choice" aria-hidden="true">✓</span>
+              </label>
+              <label class="research-card provider-card">
+                <input type="radio" name="provider" value="claude">
+                <span class="research-copy"><span class="research-title">Claude Code</span><small data-collector="claude">Pelo coletor no PC</small></span>
+                <span class="research-choice" aria-hidden="true">✓</span>
+              </label>
+              <label class="research-card provider-card">
+                <input type="radio" name="provider" value="codex">
+                <span class="research-copy"><span class="research-title">Codex</span><small data-collector="codex">Pelo coletor no PC</small></span>
+                <span class="research-choice" aria-hidden="true">✓</span>
+              </label>
+            </div>
+          </fieldset>
           <div id="ai-auth-panel" class="ai-auth-panel" hidden>
             <div class="ai-auth-heading">
               <span class="ai-auth-icon" aria-hidden="true">
@@ -612,6 +633,12 @@
     let aiAvailable = true;
     let providerEnabled = false;
     let aiAccessCode = "";
+    let collectorAvailable = false;
+    const PRIVACY_NOTICES = {
+      openai: $("ai-privacy").textContent,
+      claude: "Sua pergunta vai para o PC do dono do site e é enviada à Anthropic pelo Claude Code. Não escreva nomes, CPF ou outros dados que identifiquem alguém.",
+      codex: "Sua pergunta vai para o PC do dono do site e é enviada à OpenAI pelo Codex. Não escreva nomes, CPF ou outros dados que identifiquem alguém."
+    };
     let externalResearchEnabled = false;
 
     function applyTheme(theme) {
@@ -640,6 +667,36 @@
       try { localStorage.setItem("leisrag-theme", next); } catch (_error) { /* armazenamento opcional */ }
     });
 
+    const checkedValue = name => document.querySelector('input[name="' + name + '"]:checked')?.value;
+
+    // O coletor responde só no modo "Só documentos"; fora dele, vale a API.
+    function currentProvider() {
+      return collectorAvailable && checkedValue("research_mode") === "acervo" ? checkedValue("provider") || "openai" : "openai";
+    }
+
+    function updateProvider() {
+      const show = currentMode === "ask" && providerEnabled && collectorAvailable && checkedValue("research_mode") === "acervo";
+      if (show && $("provider-switch").hidden) loadCollectorStatus();
+      $("provider-switch").hidden = !show;
+      $("ai-privacy").textContent = PRIVACY_NOTICES[currentProvider()];
+    }
+
+    // Só quem tem o código sabe se o PC está ligado. Sem resposta, fica o texto neutro.
+    async function loadCollectorStatus() {
+      if (!aiAccessCode) return;
+      try {
+        const response = await fetch("/api/collector/status", {headers: {"X-Leis-Access-Token": aiAccessCode}});
+        if (!response.ok) return;
+        const online = (await response.json()).online;
+        document.querySelectorAll("[data-collector]").forEach(label => {
+          label.textContent = online.includes(label.dataset.collector) ? "Coletor ligado" : "Coletor desligado";
+        });
+      } catch (_error) { /* O envio da pergunta mostra o motivo, se houver. */ }
+    }
+
+    document.querySelectorAll('input[name="research_mode"],input[name="provider"]')
+      .forEach(input => input.addEventListener("change", updateProvider));
+
     function selectMode(mode, focus = false) {
       if (mode === "ask" && !aiAvailable) return;
       currentMode = mode === "ask" ? "ask" : "search";
@@ -652,6 +709,7 @@
       $("research-switch").hidden = isSearch || !providerEnabled;
       $("ai-auth-panel").hidden = isSearch || !providerEnabled || Boolean(aiAccessCode);
       $("ai-privacy").hidden = isSearch || !providerEnabled;
+      updateProvider();
       // Leitor de tela lê a descrição mesmo escondida: só liga quando o aviso vale.
       question.removeAttribute("aria-describedby");
       if (!$("ai-privacy").hidden) question.setAttribute("aria-describedby", "ai-privacy");
@@ -1031,6 +1089,7 @@
         if (!response.ok) return;
         const data = await response.json();
         providerEnabled = data.ai_available === true;
+        collectorAvailable = data.collector_available === true;
         externalResearchEnabled = data.external_research_available === true;
         aiAvailable = providerEnabled || data.editorial_guides_available === true;
         document.querySelector('input[name="research_mode"][value="web"]').disabled = !externalResearchEnabled;
@@ -1061,6 +1120,7 @@
       if (!entered) { $("ai-access-code").focus(); return; }
       aiAccessCode = entered;
       $("ai-access-code").value = "";
+      if (!$("provider-switch").hidden) loadCollectorStatus();
       $("ai-auth-panel").hidden = true;
       const notice = $("ai-availability");
       notice.hidden = false;
@@ -1242,7 +1302,7 @@
         answer.appendChild(make("h3", "", editorial ? "Guia jurídico com referências oficiais" : (unsupported ? "Resposta por IA com citações sem apoio no acervo" : data.ai_generated === true ? "Síntese jurídica assistida por IA" : "Status da consulta")));
         answer.appendChild(answerBody(data.answer || "Não foi possível gerar uma resposta."));
         answer.appendChild(make("p", "answer-disclaimer", data.ai_generated
-          ? "Resposta informativa assistida por IA. Confira a fonte oficial e a vigência; não substitui análise jurídica."
+          ? (data.answered_by ? "Respondida pelo " + data.answered_by + ". " : "") + "Resposta informativa assistida por IA. Confira a fonte oficial e a vigência; não substitui análise jurídica."
           : (editorial ? "Guia editorial com fontes verificadas em " + (data.references_checked_at || "data não informada") + ". Não houve consulta à web em tempo real; confirme atualizações nas fontes." : "Nenhuma conclusão jurídica foi produzida por IA nesta consulta.")));
         result.appendChild(answer);
         if (data.warning) result.appendChild(make("div", "notice", data.warning));
@@ -1376,7 +1436,8 @@
             question:q, ...filters,
             research_mode: providerEnabled
               ? (document.querySelector('input[name="research_mode"]:checked')?.value || "auto")
-              : "auto"
+              : "auto",
+            provider: currentProvider()
           }),
           signal:controller.signal
         };
@@ -1390,8 +1451,20 @@
             signal:controller.signal
           };
         }
-        const response = await fetch(url, options);
-        const data = await response.json().catch(() => ({}));
+        let response = await fetch(url, options);
+        let data = await response.json().catch(() => ({}));
+        // 202: a pergunta está com o coletor. Consulta até a resposta chegar ou o prazo do servidor vencer.
+        while (response.status === 202 && data.task_id) {
+          const task = data.task_id;
+          if (activeRequest === controller) {
+            result.replaceChildren(make("div", "notice", data.status === "queued"
+              ? "Pergunta na fila do coletor…" : "O coletor está respondendo. Pode levar um minuto ou mais…"));
+          }
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          if (controller.signal.aborted) return;
+          response = await fetch("/api/ask/" + encodeURIComponent(task), {headers: options.headers, signal: controller.signal});
+          data = await response.json().catch(() => ({}));
+        }
         if (!response.ok) {
           if (response.status === 403 && providerEnabled) {
             aiAccessCode = "";

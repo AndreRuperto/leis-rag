@@ -537,6 +537,26 @@ WEB_INSTRUCTIONS = (
 )
 
 
+def _user_context(question, sources, research_mode):
+    return (
+        f"Pergunta do usuário: {question}\n"
+        f"Modo solicitado: {research_mode}\n\n"
+        "Documentos do acervo (podem estar incompletos e desatualizados):\n"
+        + (_context(sources) if research_mode != "web" and sources
+           else "Nenhum documento local incluído nesta pesquisa.")
+    )
+
+
+def collector_task(question, sources):
+    """O pedido do modo "Só documentos" para o coletor: (instruções, conteúdo)."""
+    return ACERVO_INSTRUCTIONS, _user_context(question, sources, "acervo")
+
+
+def collector_answer(answer, sources):
+    """A resposta do coletor passa pela mesma trava de citações que a da API."""
+    return _verified(_message(answer.strip(), ai=True), sources)
+
+
 def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=True):
     """Responde com pesquisa externa independente do número de trechos locais.
 
@@ -598,18 +618,11 @@ def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=Tr
         )
 
     from openai import OpenAI
-    user_context = (
-        f"Pergunta do usuário: {question}\n"
-        f"Modo solicitado: {research_mode}\n\n"
-        "Documentos do acervo (podem estar incompletos e desatualizados):\n"
-        + (_context(sources) if research_mode != "web" and sources
-           else "Nenhum documento local incluído nesta pesquisa.")
-    )
     model = os.getenv("OPENAI_WEB_MODEL" if use_web else "OPENAI_MODEL", "").strip() or DEFAULT_MODEL
     params = {
         "model": model,
         "instructions": WEB_INSTRUCTIONS if use_web else ACERVO_INSTRUCTIONS,
-        "input": user_context,
+        "input": _user_context(question, sources, research_mode),
         # O raciocínio do modelo também conta neste limite.
         "max_output_tokens": 4000,
         # Sem isto, o provedor guarda pergunta e resposta por 30 dias.

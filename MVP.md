@@ -52,7 +52,13 @@ Para reindexar sem verificar alterações, acrescente --force. Sem ele, o import
   revogado em bloco, lei ausente ou escondida pelos filtros). O campo também vem em `POST /api/ask`.
 - POST /api/search — a mesma busca, com `question` e os filtros no corpo. É a que a tela usa, para a pergunta não ficar no
   endereço. O registro de acessos do aplicativo guarda só a rota, sem os parâmetros.
-- POST /api/ask — pergunta e síntese, quando a chave de IA estiver configurada.
+- POST /api/ask — pergunta e síntese, quando a chave de IA estiver configurada. Com `provider` igual a `claude` ou `codex`,
+  só no modo `acervo`, a pergunta vai para o coletor: a resposta é 202 com `task_id`, e GET /api/ask/{task_id} traz o
+  resultado.
+- POST /api/collector/next e POST /api/collector/tasks/{id} — uso exclusivo do coletor, com `LEGAL_COLLECTOR_TOKEN`.
+
+O coletor é um programa no PC do dono, que responde com a assinatura dele. Sem `LEGAL_COLLECTOR_TOKEN`, ele não aparece
+na tela. A fila fica na memória, então o site precisa rodar com uma instância e um processo só.
 
 Exemplo:
 
