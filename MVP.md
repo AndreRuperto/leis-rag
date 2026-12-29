@@ -48,6 +48,8 @@ Para reindexar sem verificar alterações, acrescente --force. Sem ele, o import
 - GET /api/health — verifica o banco e o número de normas.
 - GET /api/stats — contagens do índice.
 - GET /api/search?q=liberdade%20de%20expressao&sphere=federal — trechos e fontes.
+  Se a pergunta pede um artigo pelo número e ele não aparece, `article_notices` diz por quê (não existe no acervo,
+  revogado em bloco, lei ausente ou escondida pelos filtros). O campo também vem em `POST /api/ask`.
 - POST /api/ask — pergunta e síntese, quando a chave de IA estiver configurada.
 
 Exemplo:

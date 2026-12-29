@@ -1137,12 +1137,18 @@
     function render(data, mode) {
       result.replaceChildren();
       const sources = Array.isArray(data.sources) ? data.sources : [];
+      const articleNotices = Array.isArray(data.article_notices) ? data.article_notices : [];
       const head = make("div", "result-head");
-      head.appendChild(make("h2", "", mode === "ask" ? "Resposta e fundamentos" : "Dispositivos encontrados"));
+      head.appendChild(make("h2", "", mode === "ask" ? "Resposta e fundamentos" : (articleNotices.length ? "Resultado da busca" : "Dispositivos encontrados")));
       const externalCount = Array.isArray(data.web_sources) ? data.web_sources.length : 0;
       const localText = fmt(sources.length) + (sources.length === 1 ? " trecho do acervo" : " trechos do acervo");
       head.appendChild(make("span", "count", localText + (externalCount ? " · " + externalCount + " referências externas" : "")));
       result.appendChild(head);
+      // Antes de tudo: sem o aviso, os trechos parecidos passam pelo artigo pedido.
+      articleNotices.forEach(text => result.appendChild(make("div", "source-notice", text)));
+      if (articleNotices.length && sources.length) {
+        result.appendChild(make("p", "count", "Os trechos abaixo vieram pela semelhança com a pergunta. Confira o número e a lei em cada um."));
+      }
 
       if (mode === "ask") {
         const answer = make("div", "answer");

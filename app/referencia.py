@@ -47,7 +47,7 @@ LAWS = {
 ADCT_NAME = "ADCT (Constituição Federal)"
 ADCT = "ato das disposicoes constitucionais transitorias|adct"
 
-NUMBER = r"(\d{1,3}(?:\.\d{3})+|\d{1,4})\s*[º°ª]?(?:o\b)?(-[a-z]{1,2}\b)?"
+NUMBER = r"(\d{1,3}(?:\.\d{3})+|\d{1,6})(?!\d)\s*[º°ª]?(?:o\b)?(-[a-z]{1,2}\b)?"
 ARTICLE = re.compile(r"\bart(?:igos?|s)?\b\.?\s*(?:n[º°.]*\s*)?" + NUMBER)
 LAW_NUMBER = re.compile(r"\b(?:decreto-lei|lei|dl)\s*(?:n[º°o]?\.?\s*)?(\d[\d.]*\d)")
 SHORT_ALIAS = r"(?:cf|cdc|cc|cpc|clt|cp|cpp|eca|lgpd|ctb|adct)"
@@ -76,8 +76,8 @@ def _law_mentions(text):
     return sorted(found, key=lambda item: item[0])
 
 
-def references(question, limit=3):
-    """Lista de (caminho, artigo, último) pedidos na pergunta, na ordem em que aparecem."""
+def asked_articles(question, limit=3):
+    """Lista de (caminho, artigo, último) que a pessoa pediu pelo número, na ordem em que aparecem."""
     text = normalize(question)
     found = []
     laws = _law_mentions(text)
@@ -91,6 +91,13 @@ def references(question, limit=3):
             _, path, last = next((law for law in laws if law[0] >= position), laws[-1])
             if path:
                 found.append((path, number.replace(".", "") + (suffix or "").upper(), last))
+    return list(dict.fromkeys(found))[:limit]
+
+
+def references(question, limit=3):
+    """Os artigos pedidos pelo número e os que o assunto aponta sozinho (TOPICS)."""
+    text = normalize(question)
+    found = asked_articles(question, limit)
     for topic, other, reference in TOPICS:
         if topic.search(text) and not other.search(text):
             found.append(reference)
