@@ -297,6 +297,10 @@
     .web-sources h3{margin:0 0 10px;font-size:15px}
     .web-sources ul{margin:0;padding-left:20px}
     .web-sources li{margin-top:7px;font-size:13px;overflow-wrap:anywhere}
+    .web-sources p{margin:0;font-size:13px;color:var(--muted)}
+    .cited-article{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+    .cited-article summary{cursor:pointer;font-weight:700;min-height:24px;overflow-wrap:anywhere}
+    .cited-article p{margin:10px 0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
     .answer-disclaimer{margin:17px 0 0;padding-top:13px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
     .source{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;margin-bottom:13px;box-shadow:0 1px 3px rgba(25,51,75,.025)}
     .source:hover{border-color:var(--line-strong)}
@@ -1106,6 +1110,30 @@
       return source.law_name && !title.includes(source.law_name) ? source.law_name + " · " + title : title;
     }
 
+    // Artigos que a IA citou e que a busca não trouxe, mas existem no acervo: aviso discreto, com o texto para conferir.
+    function citedBlock(cited) {
+      const block = make("section", "web-sources");
+      block.appendChild(make("h3", "", "Artigos citados que a busca não trouxe"));
+      block.appendChild(make("p", "", "Eles existem no acervo. Abra para conferir se dizem o que a resposta afirma."));
+      cited.forEach(item => {
+        const details = make("details", "cited-article");
+        details.appendChild(make("summary", "", item.citation));
+        item.sources.forEach(source => {
+          (Array.isArray(source.notices) ? source.notices : []).forEach(notice => {
+            const box = make("div", "source-notice", notice.text + " ");
+            addExternalLink(box, "Ver a lei no Planalto ↗", notice.source_url);
+            details.appendChild(box);
+          });
+          details.appendChild(make("p", "", plainText(source.text)));
+          const links = make("div", "links");
+          addExternalLink(links, "Ver fonte informada ↗", source.source_url);
+          details.appendChild(links);
+        });
+        block.appendChild(details);
+      });
+      return block;
+    }
+
     function render(data, mode) {
       result.replaceChildren();
       const sources = Array.isArray(data.sources) ? data.sources : [];
@@ -1127,6 +1155,9 @@
           : (editorial ? "Guia editorial com fontes verificadas em " + (data.references_checked_at || "data não informada") + ". Não houve consulta à web em tempo real; confirme atualizações nas fontes." : "Nenhuma conclusão jurídica foi produzida por IA nesta consulta.")));
         result.appendChild(answer);
         if (data.warning) result.appendChild(make("div", "notice", data.warning));
+        const cited = data.citation_check && Array.isArray(data.citation_check.in_collection) ? data.citation_check.in_collection : [];
+        const citedArticles = cited.filter(item => Array.isArray(item.sources) && item.sources.length);
+        if (citedArticles.length) result.appendChild(citedBlock(citedArticles));
         const webSources = Array.isArray(data.web_sources) ? data.web_sources : [];
         if (webSources.length) {
           const block = make("section", "web-sources");

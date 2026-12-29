@@ -1,10 +1,22 @@
 """Trava contra citação inventada: o que não está nos trechos não sai como confirmado."""
+from contextlib import contextmanager
 from types import SimpleNamespace
 
+import psycopg
 import pytest
 
 from app.citacoes import check_citations
+from app import search as search_module
 from app.search import answer_with_evidence
+
+
+@pytest.fixture(autouse=True)
+def no_database(monkeypatch):
+    @contextmanager
+    def refused():
+        raise psycopg.OperationalError("sem banco neste teste")
+        yield
+    monkeypatch.setattr(search_module, "connection", refused)
 
 
 def source(article, text, *, law_name=None, title="", number="", date="", notices=()):
@@ -94,7 +106,7 @@ def test_negative_sentence_is_still_unsupported():
     "A constituição em mora depende de aviso. Cf. a doutrina.",
 ])
 def test_answer_without_citation(answer):
-    assert check_citations(answer, ALL) == {"confirmed": [], "not_found": []}
+    assert check_citations(answer, ALL) == {"confirmed": [], "in_collection": [], "not_found": []}
 
 
 def test_number_after_article_is_not_another_article():
@@ -102,11 +114,70 @@ def test_number_after_article_is_not_another_article():
     assert check_citations("Ver arts. 5º e 6º do CDC e 90 dias de prazo.", ALL)["not_found"] == []
 
 
-def test_only_what_the_model_received_counts():
+def test_only_the_first_passages_count():
     hidden = source("Art. 77", "x", law_name="Código Civil")
-    far = source("Art. 6º", "a" * 3000 + " art. 88", law_name="Código Civil")
     assert check_citations("Art. 77 do CC.", [CC] * 8 + [hidden])["not_found"]
-    assert check_citations("Art. 88 do CC.", [far])["not_found"]
+
+
+def test_whole_passage_on_screen_counts():
+    """O § 8º do art. 477 da CLT fica depois dos 3.000 caracteres que vão ao modelo, mas está na tela."""
+    long = source("Art. 477", "a" * 3079 + " § 8º A inobservância sujeitará o infrator à multa.", law_name="CLT")
+    assert check_citations("Multa do art. 477, § 8º, da CLT.", [long])["not_found"] == []
+
+
+ADCT_10 = source("Art. 10", "Art. 10. Até que seja promulgada a lei complementar.",
+                 law_name="ADCT (Constituição Federal)", title="Constituição da República Federativa do Brasil de 1988")
+CF_10 = source("Art. 10", "Art. 10. É assegurada a participação dos trabalhadores.", law_name="Constituição Federal")
+
+
+@pytest.mark.parametrize("cited", ["ADCT", "Ato das Disposições Constitucionais Transitórias"])
+def test_adct_is_not_the_constitution(cited):
+    answer = f"A gestante tem estabilidade (art. 10, II, “b”, do {cited})."
+    assert check_citations(answer, [CF_10])["not_found"] == ["ADCT", "art. 10, ADCT"]
+    assert check_citations(answer, [ADCT_10])["not_found"] == []
+    assert "art. 10, Constituição Federal" in check_citations("O art. 10 da CF.", [ADCT_10])["not_found"]
+
+
+class FakeCollection:
+    """Acervo com o art. 331 do CP e os arts. 1.845 e 1.846 do CC."""
+    laws = {("decreto-lei", "2848"): "1940", ("lei", "10406"): "2002"}
+    articles = {(("decreto-lei", "2848"), "331"): "Art. 331 - Desacatar funcionário público.",
+                (("lei", "10406"), "42"): "Art. 42. Outro assunto.",
+                (("lei", "10406"), "1845"): "Art. 1.845. São herdeiros necessários. § 1º Teste.",
+                (("lei", "10406"), "1846"): "Art. 1.846. Pertence aos herdeiros."}
+
+    def has_law(self, key, year):
+        return key in self.laws and (not year or self.laws[key] == year)
+
+    def article(self, key, number):
+        text = self.articles.get((key, number))
+        return text and (text, {"article": number, "text": text})
+
+
+@pytest.mark.parametrize("answer,found", [
+    ("Desacato é crime (art. 331 do Código Penal).", ["art. 331, Código Penal"]),
+    ("Pelo Código Civil:\n\n- os filhos são herdeiros necessários (art. 1.845);\n- metade é a legítima (art. 1.846).",
+     ["art. 1.845, Código Civil", "art. 1.846, Código Civil"]),
+    ("Ver os arts. 1.845 a 1.846 do CC.", ["arts. 1.845 a 1.846, Código Civil"]),
+    ("Ver o art. 1.845, § 1º, do CC.", ["art. 1.845, § 1º, Código Civil"]),
+])
+def test_article_outside_search_but_in_collection(answer, found):
+    result = check_citations(answer, [CDC], FakeCollection())
+    assert result["not_found"] == [] and result["confirmed"] == []
+    assert [item["citation"] for item in result["in_collection"] if item["sources"]] == found
+
+
+@pytest.mark.parametrize("answer,missing", [
+    ("O art. 999 do Código Penal.", "art. 999, Código Penal"),
+    ("O art. 1.845, § 9º, do CC.", "art. 1.845, § 9º, Código Civil"),
+    ("Os arts. 1.845 a 1.999 do CC.", "arts. 1.845 a 1.999, Código Civil"),
+    ("O Código Civil de 2002 vale. A Lei 10.406/1999, art. 1.845.", "art. 1.845, Código Civil (Lei nº 10.406/1999)"),
+    ("A Lei nº 12.345/2010.", "Lei nº 12.345/2010"),
+    # A frase diz a norma, que não é conhecida: não vale o art. 42 do Código Civil citado antes.
+    ("O Código Civil trata do sossego. É contravenção (art. 42 da Lei das Contravenções Penais).", "art. 42"),
+])
+def test_missing_even_in_collection(answer, missing):
+    assert missing in check_citations(answer, [CDC], FakeCollection())["not_found"]
 
 
 def test_notice_text_counts_as_evidence():
@@ -169,3 +240,21 @@ def test_web_mode_signals_without_rewriting(monkeypatch, mode):
     assert "não foram conferidas" in result["warning"]
     # No modo web o acervo não foi ao modelo, então não confirma nada.
     assert bool(result["citation_check"]["confirmed"]) is (mode == "hybrid")
+
+
+def test_article_in_collection_has_no_alarm(monkeypatch):
+    text = "Desacato é crime (art. 331 do Código Penal)."
+    fake_openai(monkeypatch, text)
+
+    @contextmanager
+    def fake_connection():
+        yield SimpleNamespace()
+    monkeypatch.setattr(search_module, "connection", fake_connection)
+    monkeypatch.setattr(search_module, "Collection", lambda _conn: FakeCollection())
+    result = answer_with_evidence("pergunta", [CDC], research_mode="acervo")
+    assert (result["answer"], result["warning"]) == (text, None)
+    assert result["citation_check"]["status"] == "no_acervo"
+
+    fake_openai(monkeypatch, "O art. 999 do Código Penal.")
+    result = answer_with_evidence("pergunta", [CDC], research_mode="acervo")
+    assert result["answer"].startswith("ATENÇÃO: não encontrei no acervo: art. 999, Código Penal.")

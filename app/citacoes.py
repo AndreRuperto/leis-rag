@@ -1,9 +1,10 @@
-"""Confere se as leis e os artigos citados numa resposta estão nos trechos recuperados.
+"""Confere se as leis e os artigos citados numa resposta estão nos trechos recuperados ou no resto do acervo.
 
-Módulo puro: lê o texto da resposta e os trechos (os mesmos que foram ao modelo) e separa as citações em
-encontradas e não encontradas. "Encontrada" quer dizer que o dispositivo está nos trechos, não que a frase
-da resposta sobre ele esteja certa. Na dúvida, não encontrada: absência aqui não prova que a norma não existe,
-por isso frase negativa ("o art. 999 não existe") é tratada como qualquer outra citação.
+Módulo puro: lê o texto da resposta e os trechos mostrados na tela e separa as citações em três grupos:
+confirmadas (estão nos trechos), só no acervo (a busca não trouxe, mas o dispositivo existe) e não encontradas.
+As duas primeiras querem dizer que o dispositivo existe, não que a frase da resposta sobre ele esteja certa.
+Na dúvida, não encontrada: absência aqui não prova que a norma não existe, por isso frase negativa
+("o art. 999 não existe") é tratada como qualquer outra citação. Quem procura no acervo é app/search.py.
 
 Não confere incisos, alíneas, súmulas, julgados nem lei citada só pelo apelido fora de app/referencia.py.
 """
@@ -11,13 +12,14 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from .referencia import CC, CF, CLT, LAWS, article_of
+from .referencia import ADCT_NAME, CC, CF, CLT, LAWS, article_of
 
-# Quantos trechos, e quanto de cada um, o modelo recebe. search._context usa os mesmos limites.
+# Quantos trechos o modelo recebe. search._context usa o mesmo limite.
 MAX_SOURCES = 8
-MAX_TEXT = 3000
 
 CF_KEY = ("cf", "")
+# O ADCT repete os números da Constituição: "art. 10 do ADCT" e "art. 10 da Constituição" são artigos diferentes.
+ADCT_KEY = ("adct", "")
 
 
 def _key(path):
@@ -27,16 +29,17 @@ def _key(path):
     return ("decreto-lei" if "/decretos-lei/" in path else "lei", LAWS[path][1])
 
 
-NAMES = {_key(path): name for path, (name, _, _) in LAWS.items()}
+NAMES = {_key(path): name for path, (name, _, _) in LAWS.items()} | {ADCT_KEY: "ADCT"}
+PATH_BY_KEY = {_key(path): path for path in LAWS} | {ADCT_KEY: CF}
 PATH_BY_NAME = {name: path for path, (name, _, _) in LAWS.items()}
 _BY_NUMBER = {law[1]: path for path, law in LAWS.items()}
 PATH_BY_SIGLA = {sigla: _BY_NUMBER[number] for sigla, number in (
     ("CDC", "8078"), ("CPC", "13105"), ("CPP", "3689"), ("CP", "2848"), ("ECA", "8069"), ("CTB", "9503"),
     ("LGPD", "13709"))}
-PATH_BY_SIGLA.update({"CC": CC, "CLT": CLT, "CF": CF, "CRFB": CF, "ADCT": CF})
+PATH_BY_SIGLA.update({"CC": CC, "CLT": CLT, "CF": CF, "CRFB": CF})
 
 # Os textos chegam sem acento (_clean). Siglas só em maiúsculas: "cf." quer dizer "confira".
-SIGLA = re.compile(r"\b(" + "|".join(sorted(PATH_BY_SIGLA, key=len, reverse=True)) + r"|CTN)\b(?:/(?:19)?88)?")
+SIGLA = re.compile(r"\b(" + "|".join(sorted(PATH_BY_SIGLA, key=len, reverse=True)) + r"|ADCT|CTN)\b(?:/(?:19)?88)?")
 NAMED = [(re.compile(rf"(?i)\b(?:{alias})\b(?! militar| estadual)"), path)
          for path, (_, _, alias) in LAWS.items() if alias and path != CF]
 # Os apelidos curtos de LAWS ("cc", "cp") ignoram maiúsculas; aqui quem cuida deles é SIGLA.
@@ -87,6 +90,8 @@ SAME_LAW = re.compile(r"(?i)\s*,?\s*(?:dest[ea]|dess[ea]|(?:d[ao]|n[ao]) (?:mesm
 ADJACENT = re.compile(r"(?i)\s*[,(:–-]?\s*(?:(?:e[mn] |no )(?:seus? )?|seus? |o |os )?")
 SENTENCE_END = re.compile(r"\n|[.!?;](?=\s+[A-Z])")
 MAX_RANGE = 200
+# "art. 42 da Lei das Contravenções Penais": a frase diz a norma, só que ela não é conhecida aqui.
+UNKNOWN_LAW = re.compile(r"\s*[,(]?\s*(?:d[aeo]s?|n[ao]s?)\s+(?:[A-Z]|(?:lei|codigo|estatuto|decreto|regulamento)\b)")
 
 
 @dataclass(frozen=True)
@@ -104,6 +109,7 @@ class Article:
     paragraphs: tuple   # ("2",), ("unico",) ou ()
     law: tuple | None   # (tipo, número) ou None quando a frase não diz de que norma é
     year: str = ""
+    end: int = 0
 
 
 def _clean(text):
@@ -137,13 +143,15 @@ def law_mentions(text):
                                  _year(*more.group(2, 3))))
                 end = more.end()
     for m in CONSTITUTION.finditer(text):
-        found.append(Law(m.start(), m.end(), CF_KEY, m.group(1) or ""))
+        key = ADCT_KEY if m.group(0).lower().startswith("ato") else CF_KEY
+        found.append(Law(m.start(), m.end(), key, m.group(1) or ""))
     for regex, path in NAMED:
         found += [Law(m.start(), m.end(), _key(path)) for m in regex.finditer(text)
                   if m.group(0).lower() not in SHORT_WORDS]
     for m in SIGLA.finditer(text):
         sigla = m.group(1)
-        key = _key(PATH_BY_SIGLA[sigla]) if sigla in PATH_BY_SIGLA else ("nome", "codigo tributario nacional")
+        key = (ADCT_KEY if sigla == "ADCT" else _key(PATH_BY_SIGLA[sigla]) if sigla in PATH_BY_SIGLA
+               else ("nome", "codigo tributario nacional"))
         found.append(Law(m.start(), m.end(), key))
     # O nome genérico entra por último: norma conhecida vence mesmo se ele for mais longo ("Código Civil Brasileiro").
     other = [Law(m.start(), m.end(), ("nome", m.group(0).lower())) for m in OTHER_CODE.finditer(text)]
@@ -198,7 +206,7 @@ def article_mentions(text, laws, own=None):
         law = _law_of(text, laws, m.start(), position, own)
         for numbers, paragraphs in items:
             found.append(Article(m.start(), numbers, paragraphs, law.key if law else own,
-                                 law.year if law else ""))
+                                 law.year if law else "", position))
     return found
 
 
@@ -237,7 +245,7 @@ class Evidence:
         if own:
             self._law(own, year)
         article = article_of(source.get("article"))
-        content = _clean((source.get("text") or "")[:MAX_TEXT])
+        content = _clean(source.get("text"))
         notices = [_clean(notice["text"]) for notice in source.get("notices") or []]
         if article:
             seen = self.articles.setdefault((own, article), set())
@@ -273,6 +281,8 @@ class Evidence:
 def _source_law(source):
     """(chave, ano) da norma de onde o trecho saiu."""
     year = str(source.get("date") or "")[:4]
+    if source.get("law_name") == ADCT_NAME:
+        return ADCT_KEY, "1988"
     path = PATH_BY_NAME.get(source.get("law_name"))
     if path:
         return _key(path), "1988" if path == CF else year
@@ -310,18 +320,54 @@ def _article_label(cited):
     return label + (f", {_law_label(cited.law, cited.year)}" if cited.law else "")
 
 
-def check_citations(answer, sources):
-    """Devolve {"confirmed": [...], "not_found": [...]} com um rótulo por citação, sem repetição."""
+def _in_collection(cited, laws, text, collection):
+    """(rótulo, artigos) quando o acervo tem tudo o que foi citado; None quando falta algo."""
+    law, year = cited.law, cited.year
+    if not law:
+        # "São herdeiros necessários (art. 1.845)": vale a última norma citada, se a frase não apontar outra.
+        previous = [item for item in laws if item.end <= cited.start]
+        if not previous or UNKNOWN_LAW.match(text, cited.end):
+            return None
+        law, year = previous[-1].key, previous[-1].year
+    if not collection.has_law(law, year):
+        return None
+    articles = [collection.article(law, number) for number in cited.numbers]
+    if not all(articles):
+        return None
+    for paragraph in cited.paragraphs:
+        if not any(paragraph in (m.group(1) or m.group(2) for m in re.finditer(PARAGRAPH, _clean(full_text)))
+                   for full_text, _ in articles):
+            return None
+    label = _article_label(Article(cited.start, cited.numbers, cited.paragraphs, law, year))
+    return label, [source for _, source in articles]
+
+
+def check_citations(answer, sources, collection=None):
+    """Devolve {"confirmed": [...], "in_collection": [...], "not_found": [...]}, uma entrada por citação.
+
+    `collection` responde has_law(chave, ano) e article(chave, número) -> (texto inteiro, trecho) ou None.
+    Sem ele, o que não está nos trechos fica como não encontrado.
+    """
     text = _clean(answer)
     evidence = Evidence(sources or [])
-    result = {"confirmed": {}, "not_found": {}}
+    confirmed, found, missing = {}, {}, {}
     laws = law_mentions(text)
     for law in laws:
-        bucket = "confirmed" if evidence.has_law(law.key, law.year) else "not_found"
-        result[bucket][_law_label(law.key, law.year)] = None
+        label = _law_label(law.key, law.year)
+        if evidence.has_law(law.key, law.year):
+            confirmed[label] = None
+        elif collection and collection.has_law(law.key, law.year):
+            found[label] = []
+        else:
+            missing[label] = None
     for cited in article_mentions(text, laws):
         # No intervalo, as duas pontas precisam de apoio; os artigos do meio não são conferidos.
-        supported = all(evidence.has_article(cited.law, cited.year, number, cited.paragraphs)
-                        for number in cited.numbers)
-        result["confirmed" if supported else "not_found"][_article_label(cited)] = None
-    return {bucket: list(labels) for bucket, labels in result.items()}
+        if all(evidence.has_article(cited.law, cited.year, number, cited.paragraphs) for number in cited.numbers):
+            confirmed[_article_label(cited)] = None
+        elif collection and (match := _in_collection(cited, laws, text, collection)):
+            found[match[0]] = match[1]
+        else:
+            missing[_article_label(cited)] = None
+    return {"confirmed": list(confirmed),
+            "in_collection": [{"citation": label, "sources": articles} for label, articles in found.items()],
+            "not_found": list(missing)}
