@@ -1119,7 +1119,8 @@
       if (mode === "ask") {
         const answer = make("div", "answer");
         const editorial = data.answer_mode === "guia_editorial";
-        answer.appendChild(make("h3", "", editorial ? "Guia jurídico com referências oficiais" : (data.ai_generated === true ? "Síntese jurídica assistida por IA" : "Status da consulta")));
+        const unsupported = data.citation_check && data.citation_check.status === "sem_apoio";
+        answer.appendChild(make("h3", "", editorial ? "Guia jurídico com referências oficiais" : (unsupported ? "Resposta por IA com citações sem apoio no acervo" : data.ai_generated === true ? "Síntese jurídica assistida por IA" : "Status da consulta")));
         answer.appendChild(make("div", "answer-body", data.answer || "Não foi possível gerar uma resposta."));
         answer.appendChild(make("p", "answer-disclaimer", data.ai_generated
           ? "Resposta informativa assistida por IA. Confira a fonte oficial e a vigência; não substitui análise jurídica."

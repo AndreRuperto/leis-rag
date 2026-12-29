@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 from psycopg.rows import dict_row
 
+from .citacoes import MAX_SOURCES, MAX_TEXT, check_citations
 from .db import connection
 from .ingest import encode_texts, encoder
 from .legal_guides import match_guide, editorial_answer
@@ -297,8 +298,8 @@ def _context(sources):
         + "".join(f"Aviso de vigência: {n['text']}\n" for n in s.get("notices") or []) +
         f"Fonte cadastrada no acervo: "
         f"{s.get('source_url') or s.get('repository_url') or 'Não informada'}\n"
-        f"Trecho:\n{(s.get('text') or '')[:3000]}"
-        for i, s in enumerate(sources[:8], start=1)
+        f"Trecho:\n{(s.get('text') or '')[:MAX_TEXT]}"
+        for i, s in enumerate(sources[:MAX_SOURCES], start=1)
     )
 
 
@@ -311,7 +312,35 @@ def _message(answer, *, mode="acervo", sources=None, ai=False, web=False,
         "ai_generated": ai,
         "web_search_performed": web,
         "warning": warning,
+        "citation_check": None,   # só respostas geradas por IA são conferidas
     }
+
+
+def _verified(result, local_sources):
+    """Trava contra citação inventada: nada fora dos trechos sai como confirmado.
+
+    Sem web, a resposta com citação sem apoio leva o alerta no próprio texto, para quem só lê "answer".
+    Com web, a página citada não está aqui para ser lida: avisa que não conferiu, sem acusar invenção.
+    """
+    check = check_citations(result["answer"], local_sources)
+    missing = check["not_found"]
+    if not missing:
+        check["status"] = "confirmada" if check["confirmed"] else "sem_citacoes"
+    elif result["web_search_performed"]:
+        check["status"] = "nao_verificada"
+        warning = ("Citações que não estão nos trechos do acervo e não foram conferidas contra as fontes "
+                   "externas: " + "; ".join(missing) + ". Confira cada uma na fonte oficial.")
+        result["warning"] = " ".join(filter(None, (result["warning"], warning)))
+    else:
+        check["status"] = "sem_apoio"
+        result["warning"] = "A resposta cita dispositivos que não estão nos trechos recuperados do acervo."
+        result["answer"] = (
+            "ATENÇÃO: esta resposta não está fundamentada por inteiro no acervo. Não encontrei nos trechos "
+            "recuperados: " + "; ".join(missing) + ". Não trate essas citações como confirmadas; confira na "
+            "fonte oficial.\n\n" + result["answer"]
+        )
+    result["citation_check"] = check
+    return result
 
 
 def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=True):
@@ -450,12 +479,14 @@ def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=Tr
             "institucional brasileira entre as citações. Verifique "
             "as normas e decisões em fontes oficiais antes de usar a resposta."
         )
-    return _message(
+    result = _message(
         answer,
         mode=("pesquisa_web" if research_mode == "web"
               else "hibrido") if use_web else "acervo",
         sources=citations, ai=True, web=use_web, warning=warning,
     )
+    # No modo web os trechos locais não vão ao modelo, então não servem de apoio.
+    return _verified(result, [] if research_mode == "web" else sources)
 
 
 def grounded_answer(question, sources):

@@ -83,6 +83,12 @@ O comportamento do endpoint `POST /api/ask` agora diferencia:
   as referências, uma advertência é mostrada. Sem citações verificáveis,
   não publica a conclusão.
 
+Toda resposta gerada por IA passa por uma conferência de citações (`app/citacoes.py`): leis e artigos citados são
+procurados nos trechos enviados ao modelo, e o resultado vem em `citation_check` (`status`, `confirmed`, `not_found`).
+Sem web, citação não encontrada deixa o `status` em `sem_apoio` e põe um alerta no começo de `answer`. Com web, o
+`status` é `nao_verificada` e o alerta vai em `warning`, porque o conteúdo das páginas não é conferido. `confirmada`
+quer dizer que o dispositivo está nos trechos, não que a afirmação sobre ele esteja certa.
+
 Use `research_mode` no corpo da requisição:
 - `auto` (padrão): se a web estiver habilitada, a IA **pesquisa externamente**
   mesmo que existam documentos locais;

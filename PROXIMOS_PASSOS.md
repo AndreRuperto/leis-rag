@@ -1,5 +1,14 @@
 # Próximos passos
 
+## 29/12/2026 · `feat/trava-citacao` (só local: sem push, PR nem deploy)
+- [x] Trava em código contra citação inventada (`app/citacoes.py`): lei ou artigo fora dos trechos sai como `sem_apoio`
+  (sem web, com alerta em `answer`) ou `nao_verificada` (com web, alerta em `warning`); campo novo `citation_check`
+- [x] 156 testes passaram com Postgres descartável, 1 pulado (falta `onnxruntime`)
+- [ ] Revisar, abrir o PR e conferir a tela no navegador com uma resposta `sem_apoio`
+- [ ] Medir com respostas reais da IA quantos alertas são falsos (sem web, o modelo pode citar além do acervo)
+- Não confere: incisos, alíneas, súmulas e julgados, artigos do meio de um intervalo, lei citada só por apelido fora de
+  `app/referencia.py`, nem se a afirmação sobre o artigo está certa
+
 **Data:** 27/12/2026 · **Branch:** `fix/codigos-artigo-e-vigencia` (PR 25, em revisão, fora do ar; `main` com os PRs 18 a 24)
 
 ## Feito
