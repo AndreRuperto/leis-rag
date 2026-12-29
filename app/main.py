@@ -11,7 +11,7 @@ from openai import OpenAIError
 from pydantic import BaseModel, Field
 
 from .db import connection, init_db
-from .search import answer_with_evidence, search, semantic_status
+from .search import answer_with_evidence, article_notices, search, semantic_status
 from .usage_guard import ai_configured, web_configured, authorize_paid_ai
 
 
@@ -122,7 +122,8 @@ def search_api(
     limit: int = Query(default=8, ge=1, le=20),
 ):
     items = search(q, sphere=sphere, uf=uf, law_type=law_type, limit=limit)
-    return {"query": q, "count": len(items), "sources": items}
+    notices = article_notices(q, sphere=sphere, uf=uf, law_type=law_type)
+    return {"query": q, "count": len(items), "sources": items, "article_notices": notices}
 
 
 @app.post("/api/ask")
@@ -142,6 +143,9 @@ def ask_api(
         body.question, sphere=body.sphere, uf=body.uf,
         law_type=body.law_type, limit=body.limit,
     )
+    notices = [] if body.research_mode == "web" else article_notices(
+        body.question, sphere=body.sphere, uf=body.uf, law_type=body.law_type,
+    )
     try:
         evidence = answer_with_evidence(
             body.question, sources, research_mode=body.research_mode,
@@ -152,4 +156,4 @@ def ask_api(
             status_code=502,
             detail="Não foi possível consultar o provedor de IA. A pesquisa segue disponível.",
         ) from exc
-    return {"question": body.question, "sources": sources, **evidence}
+    return {"question": body.question, "sources": sources, "article_notices": notices, **evidence}

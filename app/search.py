@@ -9,11 +9,12 @@ from urllib.parse import quote
 import psycopg
 from psycopg.rows import dict_row
 
-from .citacoes import ADCT_KEY, CF_KEY, MAX_SOURCES, PATH_BY_KEY, check_citations
+from .citacoes import ADCT_KEY, CF_KEY, KEY_BY_PATH, MAX_SOURCES, PATH_BY_KEY, check_citations
 from .db import connection
 from .ingest import encode_texts, encoder
 from .legal_guides import match_guide, editorial_answer
-from .referencia import ADCT_NAME, CF, CLT, labels, law_name, order_occurrences, references
+from .referencia import (ADCT_NAME, CF, CLT, asked_articles, labels, law_name, order_occurrences,
+                         references)
 from .vigencia import notices_for
 
 log = logging.getLogger(__name__)
@@ -198,6 +199,63 @@ class Collection:
                 break
             parts.append(row)
         return "\n".join(row["content"] for row in parts), as_source(rows[0], 0, key == ADCT_KEY)
+
+
+# Artigo que o importador não separou: bloco revogado ("Arts. 22 a 24."), sem ponto ("Art 1.636.") ou com a letra
+# "l" no lugar do 1 ("Art. l97."). O texto está no fim do artigo anterior. A mesma expressão roda no PostgreSQL.
+EMBEDDED = r"(^|\n)[*[:space:]]*(Arts\.?|Art|Art\.[[:space:]]*l)[[:space:]]*[0-9]"
+EMBEDDED_ARTICLE = re.compile(r"(?m)^[*\s]*(Art(?:s\.?|\.?)\s*(l?[\d.]*\d)[º°o]?(?:\s+(?:a|e)\s+([\d.]*\d))?\b(?!-[A-Z]))")
+
+
+def embedded_text(number, contents):
+    """O que a lei traz sobre um artigo sem trecho próprio, ou None."""
+    if not number.isdigit():
+        return None
+    for content in contents:
+        for m in EMBEDDED_ARTICLE.finditer(content):
+            first = int(m.group(2).replace("l", "1").replace(".", ""))
+            last = int(m.group(3).replace(".", "")) if m.group(3) else first
+            if first <= int(number) <= last:
+                text = content[m.start(1):]
+                if m.group(3):
+                    text = text.split("\n", 1)[0]
+                text = re.sub(r"\s+", " ", text.replace("*", "")).strip()
+                return text if len(text) <= 300 else text[:300].rsplit(" ", 1)[0] + "…"
+    return None
+
+
+def article_notices(question, *, sphere=None, uf=None, law_type=None):
+    """Avisos sobre artigos pedidos pelo número que a busca não mostra: sem isto, os parecidos passam pelo pedido."""
+    asked = asked_articles(question)
+    if not asked:
+        return []
+    notices = []
+    with connection() as conn:
+        conn.row_factory = dict_row
+        collection = Collection(conn)
+        for path, number, last in asked:
+            key = ADCT_KEY if path == CF and last else KEY_BY_PATH[path]
+            law = ADCT_NAME if key == ADCT_KEY else law_name(path)
+            digits, _, suffix = number.partition("-")
+            name = f"{int(digits):,}".replace(",", ".") + (f"-{suffix}" if suffix else "")
+            article = f"art. {name} ({law})"
+            if not collection.has_law(key, ""):
+                notices.append(f"Não dá para mostrar o {article}: essa lei não está neste acervo.")
+            elif collection.article(key, number):
+                if not conn.execute("SELECT 1 FROM laws l WHERE l.path = %s" + _filters(),
+                                    (path, sphere, sphere, uf, uf, law_type, law_type)).fetchone():
+                    notices.append(f"O {article} está no acervo, mas os filtros escolhidos escondem essa lei.")
+            else:
+                rows = conn.execute("""
+                    SELECT p.content FROM passages p JOIN laws l ON l.id = p.law_id
+                    WHERE l.path = %s AND p.content ~ %s ORDER BY p.ordinal
+                """, (path, EMBEDDED)).fetchall()
+                text = embedded_text(number, [row["content"] for row in rows])
+                if text:
+                    notices.append(f"O {article} não tem trecho próprio neste acervo. O texto da lei traz: “{text}”")
+                else:
+                    notices.append(f"Não encontrei o {article} neste acervo. Confira o número e a lei.")
+    return notices
 
 
 def search(question, *, sphere=None, uf=None, law_type=None, limit=8):

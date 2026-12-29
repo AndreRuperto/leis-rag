@@ -31,6 +31,7 @@ def _key(path):
 
 NAMES = {_key(path): name for path, (name, _, _) in LAWS.items()} | {ADCT_KEY: "ADCT"}
 PATH_BY_KEY = {_key(path): path for path in LAWS} | {ADCT_KEY: CF}
+KEY_BY_PATH = {path: _key(path) for path in LAWS}
 PATH_BY_NAME = {name: path for path, (name, _, _) in LAWS.items()}
 _BY_NUMBER = {law[1]: path for path, law in LAWS.items()}
 PATH_BY_SIGLA = {sigla: _BY_NUMBER[number] for sigla, number in (
