@@ -50,6 +50,8 @@ Para reindexar sem verificar alterações, acrescente --force. Sem ele, o import
 - GET /api/search?q=liberdade%20de%20expressao&sphere=federal — trechos e fontes.
   Se a pergunta pede um artigo pelo número e ele não aparece, `article_notices` diz por quê (não existe no acervo,
   revogado em bloco, lei ausente ou escondida pelos filtros). O campo também vem em `POST /api/ask`.
+- POST /api/search — a mesma busca, com `question` e os filtros no corpo. É a que a tela usa, para a pergunta não ficar no
+  endereço. O registro de acessos do aplicativo guarda só a rota, sem os parâmetros.
 - POST /api/ask — pergunta e síntese, quando a chave de IA estiver configurada.
 
 Exemplo:

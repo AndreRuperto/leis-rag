@@ -1,4 +1,5 @@
 """API FastAPI e interface do Leis RAG."""
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,6 +14,17 @@ from pydantic import BaseModel, Field
 from .db import connection, init_db
 from .search import answer_with_evidence, article_notices, search, semantic_status
 from .usage_guard import ai_configured, web_configured, authorize_paid_ai
+
+
+def drop_query_string(record):
+    """A pergunta pode revelar um problema pessoal: o registro de acessos guarda só a rota."""
+    if isinstance(record.args, tuple) and len(record.args) == 5:
+        client, method, path, version, status = record.args
+        record.args = (client, method, str(path).partition("?")[0], version, status)
+    return True
+
+
+logging.getLogger("uvicorn.access").addFilter(drop_query_string)
 
 
 @asynccontextmanager
@@ -30,11 +42,15 @@ app = FastAPI(
 )
 
 
-class AskRequest(BaseModel):
+class SearchRequest(BaseModel):
     question: str = Field(min_length=2, max_length=500)
     sphere: str | None = None
     uf: str | None = Field(default=None, max_length=2)
     law_type: str | None = Field(default=None, max_length=100)
+    limit: int = Field(default=8, ge=1, le=20)
+
+
+class AskRequest(SearchRequest):
     limit: int = Field(default=6, ge=1, le=12)
     research_mode: Literal["auto", "hybrid", "web", "acervo"] = "auto"
 
@@ -124,6 +140,12 @@ def search_api(
     items = search(q, sphere=sphere, uf=uf, law_type=law_type, limit=limit)
     notices = article_notices(q, sphere=sphere, uf=uf, law_type=law_type)
     return {"query": q, "count": len(items), "sources": items, "article_notices": notices}
+
+
+@app.post("/api/search")
+def search_in_body(body: SearchRequest):
+    """A mesma busca, sem a pergunta no endereço, que fica em registros no caminho. É a que a tela usa."""
+    return search_api(body.question, body.sphere, body.uf, body.law_type, body.limit)
 
 
 @app.post("/api/ask")

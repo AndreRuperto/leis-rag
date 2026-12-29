@@ -92,6 +92,11 @@ def _filters():
     """
 
 
+def _filter_params(sphere, uf, law_type):
+    """Valores para _filters(). A tela manda "" no filtro em branco, e sem isto nenhuma lei teria esfera vazia."""
+    return tuple(value or None for value in (sphere, sphere, uf, uf, law_type, law_type))
+
+
 def article_rows(conn, question, filter_params):
     """Artigos pedidos pelo número e pela lei ("art. 155 do Código Penal"), na ordem da pergunta."""
     found = {}
@@ -241,7 +246,7 @@ def article_notices(question, *, sphere=None, uf=None, law_type=None):
                 notices.append(f"Não dá para mostrar o {article}: essa lei não está neste acervo.")
             elif collection.article(key, number):
                 if not conn.execute("SELECT 1 FROM laws l WHERE l.path = %s" + _filters(),
-                                    (path, sphere, sphere, uf, uf, law_type, law_type)).fetchone():
+                                    (path, *_filter_params(sphere, uf, law_type))).fetchone():
                     notices.append(f"O {article} está no acervo, mas os filtros escolhidos escondem essa lei.")
             else:
                 rows = conn.execute("""
@@ -261,7 +266,7 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
     question = question.strip()
     if len(question) < 2:
         return []
-    filter_params = (sphere, sphere, uf, uf, law_type, law_type)
+    filter_params = _filter_params(sphere, uf, law_type)
     guide = match_guide(question)
     words = re.findall(r"[^\W\d_]{3,}", question.lower(), flags=re.UNICODE)[:14]
     # Só com siglas e números ("CC 186") não sobra palavra: usa os pedaços, porque texto cru dá erro no to_tsquery.
@@ -604,6 +609,8 @@ def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=Tr
         "instructions": WEB_INSTRUCTIONS if use_web else ACERVO_INSTRUCTIONS,
         "input": user_context,
         "max_output_tokens": 1700,
+        # Sem isto, o provedor guarda pergunta e resposta por 30 dias.
+        "store": False,
     }
     if use_web:
         params["tools"] = [{
