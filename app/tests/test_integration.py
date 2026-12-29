@@ -5,12 +5,13 @@ Habilitado somente se TEST_DATABASE_URL estiver definido.
 import os
 
 import pytest
+from psycopg.rows import dict_row
 from fastapi.testclient import TestClient
 
 from app.db import connection, init_db
 from app.ingest import index_file
 from app.main import app
-from app.search import search
+from app.search import Collection, search
 
 pytestmark = pytest.mark.skipif(
     not os.getenv("TEST_DATABASE_URL"),
@@ -102,3 +103,39 @@ def test_article_number_search_postgresql(tmp_path, monkeypatch):
     finally:
         with connection() as conn:
             conn.execute("DELETE FROM laws WHERE path = %s", (code,))
+
+
+def test_collection_separates_adct_postgresql(tmp_path, monkeypatch):
+    """O ADCT repete os números da Constituição no mesmo arquivo."""
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("EMBEDDINGS_ENABLED", "0")
+    path = "dados/constituicao.md"
+    file = tmp_path / path
+    file.parent.mkdir(parents=True)
+    file.write_text(
+        '---\ntitulo: "Constituição de teste"\ntipo: "Constituição"\n---\n# Constituição de teste\n\n'
+        "**Art. 1º** A República é formada pela união indissolúvel.\n\n"
+        "**Art. 10.** É assegurada a participação dos trabalhadores nos colegiados.\n\n"
+        "# ATO DAS DISPOSIÇÕES CONSTITUCIONAIS TRANSITÓRIAS\n\n"
+        "**Art. 1º.** O Presidente prestará o compromisso.\n\n"
+        "**Art. 10.** Até que seja promulgada a lei complementar, a gestante tem estabilidade.\n",
+        encoding="utf-8",
+    )
+    try:
+        with connection() as conn:
+            init_db(conn)
+            index_file(conn, file, tmp_path / "dados")
+        with connection() as conn:
+            conn.row_factory = dict_row
+            collection = Collection(conn)
+            assert collection.has_law(("cf", ""), "1988") and not collection.has_law(("cf", ""), "1967")
+            assert "colegiados" in collection.article(("cf", ""), "10")[0]
+            text, found = collection.article(("adct", ""), "10")
+            assert "gestante" in text and found["law_name"].startswith("ADCT")
+            assert collection.article(("adct", ""), "999") is None
+        names = {row["text"][:60]: row["law_name"] for row in search("gestante estabilidade participação colegiados")}
+        assert {name for text, name in names.items() if "Até que" in text} == {"ADCT (Constituição Federal)"}
+        assert {name for text, name in names.items() if "assegurada" in text} == {"Constituição Federal"}
+    finally:
+        with connection() as conn:
+            conn.execute("DELETE FROM laws WHERE path = %s", (path,))

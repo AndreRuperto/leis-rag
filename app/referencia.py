@@ -44,6 +44,7 @@ LAWS = {
 }
 # Aqui o número se repete no arquivo e o que a pessoa quer vem por último: o decreto que aprova a CLT
 # tem arts. 1º e 2º antes dos da CLT, e o ADCT vem depois da Constituição.
+ADCT_NAME = "ADCT (Constituição Federal)"
 ADCT = "ato das disposicoes constitucionais transitorias|adct"
 
 NUMBER = r"(\d{1,3}(?:\.\d{3})+|\d{1,4})\s*[º°ª]?(?:o\b)?(-[a-z]{1,2}\b)?"
