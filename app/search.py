@@ -18,6 +18,8 @@ from .referencia import (ADCT_NAME, CF, CLT, asked_articles, labels, law_name, o
 from .vigencia import notices_for
 
 log = logging.getLogger(__name__)
+# A OpenAI desliga modelos com data marcada: https://developers.openai.com/api/docs/deprecations
+DEFAULT_MODEL = "gpt-6-luna"
 REPOSITORY = "https://github.com/AndreRuperto/leis-rag/blob/main/"
 # Peso das palavras diante dos vetores (1). Medido em docs/measurements/README.md.
 LEXICAL_WEIGHT = 0.25
@@ -603,15 +605,19 @@ def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=Tr
         + (_context(sources) if research_mode != "web" and sources
            else "Nenhum documento local incluído nesta pesquisa.")
     )
+    model = os.getenv("OPENAI_WEB_MODEL" if use_web else "OPENAI_MODEL", "").strip() or DEFAULT_MODEL
     params = {
-        "model": (os.getenv("OPENAI_WEB_MODEL", "gpt-5-mini") if use_web
-                  else os.getenv("OPENAI_MODEL", "gpt-4.1-mini")),
+        "model": model,
         "instructions": WEB_INSTRUCTIONS if use_web else ACERVO_INSTRUCTIONS,
         "input": user_context,
-        "max_output_tokens": 1700,
+        # O raciocínio do modelo também conta neste limite.
+        "max_output_tokens": 4000,
         # Sem isto, o provedor guarda pergunta e resposta por 30 dias.
         "store": False,
     }
+    # A família gpt-4 recusa este parâmetro.
+    if not model.startswith("gpt-4"):
+        params["reasoning"] = {"effort": "low"}
     if use_web:
         params["tools"] = [{
             "type": "web_search",

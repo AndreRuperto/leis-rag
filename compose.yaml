@@ -23,7 +23,7 @@ services:
       DATABASE_URL: postgresql://leis:${POSTGRES_PASSWORD:-leis_local}@db:5432/leis
       DATA_DIR: /srv/dados
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6-luna}
       EMBEDDINGS_ENABLED: ${EMBEDDINGS_ENABLED:-0}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-intfloat/multilingual-e5-small}
     volumes:
