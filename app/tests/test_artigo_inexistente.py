@@ -59,6 +59,7 @@ def test_api_sends_the_notices(monkeypatch):
 @pytest.mark.skipif(not os.getenv("TEST_DATABASE_URL"), reason="Requer PostgreSQL com pgvector")
 def test_notices_postgresql(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("EMBEDDINGS_ENABLED", "0")
     source = tmp_path / CC
     source.parent.mkdir(parents=True)
     source.write_text(
@@ -75,6 +76,10 @@ def test_notices_postgresql(tmp_path, monkeypatch):
         assert missing.startswith("Não encontrei o art. 9.999 (Código Civil)")
         revoked, = article_notices("art. 1.625 do código civil")
         assert "Revogados pela Lei nº 12.010" in revoked and "Não encontrei" not in revoked
+        # A tela manda os filtros em branco como "": é o mesmo que não filtrar, na busca e na consulta com IA.
+        blank = {"sphere": "", "uf": "", "law_type": ""}
+        assert article_notices("art. 186 do código civil", **blank) == []
+        assert search_module.search("art. 186 do código civil", **blank)[0]["article"] == "Art. 186"
         hidden, = article_notices("art. 186 do código civil", law_type="Decreto-Lei")
         assert "filtros" in hidden
         absent, = article_notices("art. 5 da lei 15.040")

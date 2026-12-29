@@ -139,6 +139,7 @@
     .search-fields{padding:22px 28px 25px}
     .search-fields textarea{font-size:16px;line-height:1.6;min-height:120px;resize:vertical;padding:14px 16px}
     .form-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:17px}
+    .ai-privacy{color:var(--ink);font-size:13px;line-height:1.6;margin:12px 0 0}
     .mode-note{max-width:330px;color:var(--muted);font-size:12px;line-height:1.6;margin:0}
     .btn-primary,.btn-secondary{display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:46px;border-radius:10px;padding:11px 19px;font-size:13px;font-weight:800;border:1.5px solid var(--brand);white-space:nowrap}
     .btn-primary{background:var(--brand);color:#fff}
@@ -455,6 +456,7 @@
           <div class="search-fields" id="query-panel" role="tabpanel" aria-labelledby="tab-search">
             <label for="question">Assunto, dispositivo ou pergunta</label>
             <textarea id="question" required minlength="2" maxlength="500" placeholder="Ex.: O que a Constituição determina sobre liberdade de expressão?"></textarea>
+            <p id="ai-privacy" class="ai-privacy" hidden>Sua pergunta será enviada à OpenAI, que pode manter registros por até 30 dias. Não escreva nomes, CPF ou outros dados que identifiquem alguém.</p>
             <div class="form-bottom">
               <p class="mode-note" id="mode-note">Encontre artigos e dispositivos na base disponível, com referência ao documento original.</p>
               <button class="btn-primary" type="submit" id="submit-btn"><span aria-hidden="true">⌕</span><span id="submit-label">Pesquisar legislação</span></button>
@@ -643,6 +645,10 @@
       $("query-panel").setAttribute("aria-labelledby", isSearch ? "tab-search" : "tab-ask");
       $("research-switch").hidden = isSearch || !providerEnabled;
       $("ai-auth-panel").hidden = isSearch || !providerEnabled || Boolean(aiAccessCode);
+      $("ai-privacy").hidden = isSearch || !providerEnabled;
+      // Leitor de tela lê a descrição mesmo escondida: só liga quando o aviso vale.
+      question.removeAttribute("aria-describedby");
+      if (!$("ai-privacy").hidden) question.setAttribute("aria-describedby", "ai-privacy");
       submitLabel.textContent = isSearch ? "Pesquisar legislação" : (providerEnabled ? "Consultar com IA" : "Consultar referências");
       $("mode-note").textContent = isSearch
         ? "Encontre artigos e dispositivos na base disponível, com referência ao documento original."
@@ -1296,10 +1302,14 @@
           signal:controller.signal
         };
         if (mode === "search") {
-          const params = new URLSearchParams({ q });
-          Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
-          url = "/api/search?" + params.toString();
-          options = {signal:controller.signal};
+          // No corpo, não no endereço: a pergunta pode ser pessoal, e o endereço fica em registros.
+          url = "/api/search";
+          options = {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({question:q, ...filters}),
+            signal:controller.signal
+          };
         }
         const response = await fetch(url, options);
         const data = await response.json().catch(() => ({}));
