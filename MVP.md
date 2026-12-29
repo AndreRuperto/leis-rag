@@ -95,7 +95,8 @@ Use `research_mode` no corpo da requisição:
   mesmo que existam documentos locais;
 - `hybrid`: combina trechos locais e busca web atualizada, quando habilitada;
 - `web`: pesquisa fora do acervo e não envia trechos locais ao modelo;
-- `acervo`: restringe expressamente a resposta aos documentos indexados.
+- `acervo`: responde só com os trechos encontrados, marca cada afirmação com o número do trecho (`[1]`)
+  e avisa quando eles não bastam. A mesma instrução vale para o modo automático sem pesquisa web.
 
 O endpoint `GET /api/capabilities` expõe apenas o estado de configuração,
 nunca as credenciais. A interface permite escolher o modo e inserir
