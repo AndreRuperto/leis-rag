@@ -1,5 +1,17 @@
 # Próximos passos
 
+## 29/12/2026 · `feat/trava-citacao` (PR 27 aberto, sem deploy)
+- [x] Trava em código contra citação inventada (`app/citacoes.py`), com o campo novo `citation_check`
+- [x] Citação fora dos trechos é procurada no acervo inteiro (`Collection`, em `app/search.py`). Achou: aviso discreto com o
+  texto do artigo (`no_acervo`). Não achou: `sem_apoio` (alerta em `answer`) ou `nao_verificada` (com web, em `warning`)
+- [x] ADCT separado da Constituição, que repete os números; a conferência lê o trecho mostrado inteiro, sem o corte de 3.000
+- [x] Medido com 31 respostas reais: alertas caíram de 18 para 3, os três por lei fora do acervo. Das 103 citações falsas
+  postas nelas, 103 pegas. Respostas do `gpt-5.6-luna` pelo Codex, não do modelo do site
+- [x] Tela conferida no navegador em 390 e 1280 px
+- [ ] Medir de novo com o modelo do site, depois da publicação
+- Não confere: incisos, alíneas, súmulas e julgados, artigos do meio de um intervalo, lei citada só por apelido fora de
+  `app/referencia.py`, nem se a afirmação sobre o artigo está certa. Artigo citado sem lei vale pela última lei citada antes
+
 **Data:** 27/12/2026 · **Branch:** `fix/codigos-artigo-e-vigencia` (PR 25, em revisão, fora do ar; `main` com os PRs 18 a 24)
 
 ## Feito

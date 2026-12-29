@@ -83,6 +83,13 @@ O comportamento do endpoint `POST /api/ask` agora diferencia:
   as referências, uma advertência é mostrada. Sem citações verificáveis,
   não publica a conclusão.
 
+Toda resposta gerada por IA passa por uma conferência de citações (`app/citacoes.py`): leis e artigos citados são
+procurados nos trechos mostrados e, se não estiverem lá, no acervo inteiro. O resultado vem em `citation_check`
+(`status`, `confirmed`, `in_collection`, `not_found`). O que só está no acervo sai em `in_collection`, com o texto do
+artigo, e `status` `no_acervo`, sem alarme. O que não está em nenhum dos dois deixa o `status` em `sem_apoio` e põe um
+alerta no começo de `answer`; com web, o `status` é `nao_verificada` e o alerta vai em `warning`, porque o conteúdo das
+páginas não é conferido. Existir no acervo não quer dizer que a afirmação sobre o artigo esteja certa.
+
 Use `research_mode` no corpo da requisição:
 - `auto` (padrão): se a web estiver habilitada, a IA **pesquisa externamente**
   mesmo que existam documentos locais;

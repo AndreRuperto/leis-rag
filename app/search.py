@@ -6,18 +6,22 @@ import threading
 from functools import lru_cache
 from urllib.parse import quote
 
+import psycopg
 from psycopg.rows import dict_row
 
+from .citacoes import ADCT_KEY, CF_KEY, MAX_SOURCES, PATH_BY_KEY, check_citations
 from .db import connection
 from .ingest import encode_texts, encoder
 from .legal_guides import match_guide, editorial_answer
-from .referencia import labels, law_name, order_occurrences, references
+from .referencia import ADCT_NAME, CF, CLT, labels, law_name, order_occurrences, references
 from .vigencia import notices_for
 
 log = logging.getLogger(__name__)
 REPOSITORY = "https://github.com/AndreRuperto/leis-rag/blob/main/"
 # Peso das palavras diante dos vetores (1). Medido em docs/measurements/README.md.
 LEXICAL_WEIGHT = 0.25
+# Quanto de cada trecho vai ao modelo.
+MAX_TEXT = 3000
 
 
 _semantic_error = False
@@ -110,6 +114,92 @@ def article_rows(conn, question, filter_params):
     return list(found.values())
 
 
+# O ADCT vem no fim do arquivo da Constituição e recomeça do art. 1º: é o segundo "Art. 1º" que o abre.
+ADCT_START = """
+    SELECT s.ordinal FROM passages s JOIN laws c ON c.id = s.law_id
+    WHERE c.path = %s AND replace(s.label, ' ', '') = ANY(%s::text[])
+    ORDER BY s.ordinal OFFSET 1 LIMIT 1
+"""
+
+
+def adct_ids(conn, rows):
+    """Quais destes trechos da Constituição são do ADCT."""
+    ids = [row["id"] for row in rows if row["path"] == CF]
+    if not ids:
+        return set()
+    return {row["id"] for row in conn.execute(
+        "SELECT p.id FROM passages p WHERE p.id = ANY(%s) AND p.ordinal >= (" + ADCT_START + ")",
+        (ids, CF, labels("1"))).fetchall()}
+
+
+def as_source(row, score, adct=False):
+    """Linha do banco no formato que a API devolve."""
+    notices = notices_for(row["path"], row["label"], row["content"], row["collected_at"])
+    return {
+        "id": row["id"],
+        "article": row["label"],
+        "text": row["content"][:4000],
+        "title": row["title"],
+        "law_name": ADCT_NAME if adct else law_name(row["path"]),
+        "sphere": row["sphere"],
+        "uf": row["uf"],
+        "law_type": row["law_type"],
+        "number": row["number"],
+        "date": row["law_date"],
+        "status": next((n["status"] for n in notices if n["status"]), row["status"]),
+        "notices": [{"text": n["text"], "source_url": n["source_url"]} for n in notices],
+        "text_version": row["text_version"],
+        "source_url": row["source_url"],
+        "collected_at": row["collected_at"] or None,
+        "repository_url": REPOSITORY + quote(row["path"], safe="/"),
+        "score": round(score, 5),
+    }
+
+
+class Collection:
+    """Procura no acervo inteiro o que a resposta citou e a busca não trouxe (ver check_citations)."""
+
+    def __init__(self, conn):
+        self.conn = conn
+        self.years = {}
+
+    def has_law(self, key, year):
+        path = PATH_BY_KEY.get(key)
+        if not path:
+            return False
+        if path not in self.years:
+            row = self.conn.execute("SELECT law_date FROM laws WHERE path = %s", (path,)).fetchone()
+            self.years[path] = None if row is None else "1988" if path == CF else str(row["law_date"] or "")[:4]
+        known = self.years[path]
+        return known is not None and (not year or not known or year == known)
+
+    def article(self, key, number):
+        path = PATH_BY_KEY[key]
+        rows = self.conn.execute("""
+            SELECT p.id, p.ordinal, p.label, p.content, l.path, l.title, l.sphere,
+                   l.uf, l.law_type, l.number, l.law_date, l.status,
+                   l.text_version, l.source_url, l.collected_at
+            FROM passages p
+            JOIN laws l ON l.id = p.law_id
+            WHERE l.path = %s
+              AND replace(split_part(p.label, ' (parte ', 1), ' ', '') = ANY(%s::text[])
+            ORDER BY p.ordinal ASC
+            LIMIT 40
+        """, (path, labels(number))).fetchall()
+        if key in (CF_KEY, ADCT_KEY):
+            adct = adct_ids(self.conn, rows)
+            rows = [row for row in rows if (row["id"] in adct) == (key == ADCT_KEY)]
+        rows = order_occurrences(rows, path == CLT)
+        if not rows:
+            return None
+        parts = rows[:1]
+        for row in rows[1:]:
+            if "(parte " not in row["label"] or row["ordinal"] != parts[-1]["ordinal"] + 1:
+                break
+            parts.append(row)
+        return "\n".join(row["content"] for row in parts), as_source(rows[0], 0, key == ADCT_KEY)
+
+
 def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
     """Retorna evidências (nunca inventa conteúdo que não exista no banco)."""
     question = question.strip()
@@ -179,32 +269,10 @@ def search(question, *, sphere=None, uf=None, law_type=None, limit=8):
                 ORDER BY p.embedding <=> %s::vector
                 LIMIT 50
             """, (vector, *filter_params, vector)).fetchall()
+        adct = adct_ids(conn, [*exact, *lexical, *vector_rows])
 
     ranked = pin(exact, fuse(lexical, vector_rows))
-    answer = []
-    for item in ranked[:limit]:
-        row = item["data"]
-        notices = notices_for(row["path"], row["label"], row["content"], row["collected_at"])
-        answer.append({
-            "id": row["id"],
-            "article": row["label"],
-            "text": row["content"][:4000],
-            "title": row["title"],
-            "law_name": law_name(row["path"]),
-            "sphere": row["sphere"],
-            "uf": row["uf"],
-            "law_type": row["law_type"],
-            "number": row["number"],
-            "date": row["law_date"],
-            "status": next((n["status"] for n in notices if n["status"]), row["status"]),
-            "notices": [{"text": n["text"], "source_url": n["source_url"]} for n in notices],
-            "text_version": row["text_version"],
-            "source_url": row["source_url"],
-            "collected_at": row["collected_at"] or None,
-            "repository_url": REPOSITORY + quote(row["path"], safe="/"),
-            "score": round(item["rrf"], 5),
-        })
-    return answer
+    return [as_source(item["data"], item["rrf"], item["data"]["id"] in adct) for item in ranked[:limit]]
 
 
 
@@ -293,12 +361,12 @@ def _web_citations(response):
 
 def _context(sources):
     return "\n\n".join(
-        f"[{i}] {s.get('title') or 'Norma sem título'} — {s.get('article') or 'Trecho'}\n"
+        f"[{i}] {'ADCT da ' if s.get('law_name') == ADCT_NAME else ''}{s.get('title') or 'Norma sem título'} — {s.get('article') or 'Trecho'}\n"
         + "".join(f"Aviso de vigência: {n['text']}\n" for n in s.get("notices") or []) +
         f"Fonte cadastrada no acervo: "
         f"{s.get('source_url') or s.get('repository_url') or 'Não informada'}\n"
-        f"Trecho:\n{(s.get('text') or '')[:3000]}"
-        for i, s in enumerate(sources[:8], start=1)
+        f"Trecho:\n{(s.get('text') or '')[:MAX_TEXT]}"
+        for i, s in enumerate(sources[:MAX_SOURCES], start=1)
     )
 
 
@@ -311,7 +379,52 @@ def _message(answer, *, mode="acervo", sources=None, ai=False, web=False,
         "ai_generated": ai,
         "web_search_performed": web,
         "warning": warning,
+        "citation_check": None,   # só respostas geradas por IA são conferidas
     }
+
+
+def _check(answer, sources):
+    """Confere as citações; só abre o banco se algo não estiver nos trechos. Devolve (resultado, viu o acervo)."""
+    check = check_citations(answer, sources)
+    if not check["not_found"]:
+        return check, False
+    try:
+        with connection() as conn:
+            conn.row_factory = dict_row
+            return check_citations(answer, sources, Collection(conn)), True
+    except psycopg.Error:
+        # A resposta já foi gerada e paga: sem banco, volta a valer só o que está nos trechos.
+        log.exception("Não consegui procurar as citações no acervo")
+        return check, False
+
+
+def _verified(result, local_sources):
+    """Trava contra citação inventada: nada fora dos trechos sai como confirmado.
+
+    O que só está no resto do acervo sai em in_collection, sem alarme: a busca é que não trouxe.
+    Sem web, a resposta com citação sem apoio leva o alerta no próprio texto, para quem só lê "answer".
+    Com web, a página citada não está aqui para ser lida: avisa que não conferiu, sem acusar invenção.
+    """
+    check, searched = _check(result["answer"], local_sources)
+    missing = check["not_found"]
+    where = "no acervo" if searched else "nos trechos do acervo"
+    if not missing:
+        check["status"] = ("no_acervo" if check["in_collection"]
+                           else "confirmada" if check["confirmed"] else "sem_citacoes")
+    elif result["web_search_performed"]:
+        check["status"] = "nao_verificada"
+        warning = (f"Citações que não estão {where} e não foram conferidas contra as fontes "
+                   "externas: " + "; ".join(missing) + ". Confira cada uma na fonte oficial.")
+        result["warning"] = " ".join(filter(None, (result["warning"], warning)))
+    else:
+        check["status"] = "sem_apoio"
+        result["warning"] = f"A resposta cita dispositivos que não estão {where}."
+        result["answer"] = (
+            f"ATENÇÃO: não encontrei {where}: " + "; ".join(missing) + ". Pode ser norma que o acervo não tem "
+            "ou citação errada. Não trate como confirmado; confira na fonte oficial.\n\n" + result["answer"]
+        )
+    result["citation_check"] = check
+    return result
 
 
 def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=True):
@@ -450,12 +563,14 @@ def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=Tr
             "institucional brasileira entre as citações. Verifique "
             "as normas e decisões em fontes oficiais antes de usar a resposta."
         )
-    return _message(
+    result = _message(
         answer,
         mode=("pesquisa_web" if research_mode == "web"
               else "hibrido") if use_web else "acervo",
         sources=citations, ai=True, web=use_web, warning=warning,
     )
+    # No modo web os trechos locais não vão ao modelo, então não servem de apoio.
+    return _verified(result, [] if research_mode == "web" else sources)
 
 
 def grounded_answer(question, sources):
