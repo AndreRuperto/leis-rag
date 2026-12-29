@@ -57,7 +57,7 @@ Para reindexar sem verificar alterações, acrescente --force. Sem ele, o import
   resultado.
 - POST /api/collector/next e POST /api/collector/tasks/{id} — uso exclusivo do coletor, com `LEGAL_COLLECTOR_TOKEN`.
 
-O coletor é um programa no PC do dono, que responde com a assinatura dele. Sem `LEGAL_COLLECTOR_TOKEN`, ele não aparece
+O coletor é um programa no PC do dono, que responde com a assinatura dele ([coletor/README.md](coletor/README.md)). Sem `LEGAL_COLLECTOR_TOKEN`, ele não aparece
 na tela. A fila fica na memória, então o site precisa rodar com uma instância e um processo só.
 
 Exemplo:
