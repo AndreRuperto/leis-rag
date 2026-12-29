@@ -21,8 +21,6 @@ log = logging.getLogger(__name__)
 REPOSITORY = "https://github.com/AndreRuperto/leis-rag/blob/main/"
 # Peso das palavras diante dos vetores (1). Medido em docs/measurements/README.md.
 LEXICAL_WEIGHT = 0.25
-# Quanto de cada trecho vai ao modelo.
-MAX_TEXT = 3000
 
 
 _semantic_error = False
@@ -139,7 +137,7 @@ def as_source(row, score, adct=False):
     return {
         "id": row["id"],
         "article": row["label"],
-        "text": row["content"][:4000],
+        "text": row["content"],
         "title": row["title"],
         "law_name": ADCT_NAME if adct else law_name(row["path"]),
         "sphere": row["sphere"],
@@ -423,7 +421,7 @@ def _context(sources):
         + "".join(f"Aviso de vigência: {n['text']}\n" for n in s.get("notices") or []) +
         f"Fonte cadastrada no acervo: "
         f"{s.get('source_url') or s.get('repository_url') or 'Não informada'}\n"
-        f"Trecho:\n{(s.get('text') or '')[:MAX_TEXT]}"
+        f"Trecho:\n{s.get('text') or ''}"
         for i, s in enumerate(sources[:MAX_SOURCES], start=1)
     )
 

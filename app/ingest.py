@@ -17,10 +17,11 @@ import yaml
 from .db import connection, init_db
 
 ARTICLE = re.compile(
-    r"(?im)^\s*(?:\*\*)?\s*(Art(?:\.|igo)\s*\d+(?:\.\d{3})*[º°o]?(?:-[A-Z]+)?)"
+    r"(?im)^\s*(?:\*\*)?\s*(Art(?:\.|igo|(?=\s))\s*l?\d+(?:\.\d{3})*[º°o]?(?:-[A-Z]+)?)"
 )
 HEADING = re.compile(r"(?m)^#{1,4}\s+.+$")
 HEADER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
+# O único limite de tamanho: o trecho guardado vai inteiro à tela e à IA.
 MAX_PASSAGE = 5000
 # Escolha medida em docs/measurements/README.md. Trocar de modelo exige reindexar com --force.
 DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"
@@ -52,6 +53,11 @@ def split_long(label, text, max_size=MAX_PASSAGE):
     ]
 
 
+def article_label(text):
+    """Rótulo na forma que a busca por número procura. A fonte às vezes escreve "Art 1.636" e "Art. l97" (letra l)."""
+    return re.sub(r"(?i)^Art\s", "Art. ", re.sub(r"(?i)^(Art(?:\.|igo)?\s*)l(?=\d)", r"\g<1>1", text))
+
+
 def split_passages(body):
     """Tenta separar por artigo; recorre a títulos Markdown ou texto corrido."""
     matches = list(ARTICLE.finditer(body))
@@ -67,7 +73,7 @@ def split_passages(body):
     for i, match in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(body)
         text = body[match.start():end].strip()
-        label = match.group(1) if match.re is ARTICLE else match.group(0).lstrip("# ").strip()
+        label = article_label(match.group(1)) if match.re is ARTICLE else match.group(0).lstrip("# ").strip()
         passages.extend(split_long(label, text))
     return passages
 
