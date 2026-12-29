@@ -1,0 +1,169 @@
+"""Pergunta respondida pelo coletor do dono: quem pode, o que expira e o que nunca chama a API paga."""
+import threading
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import fila_ia, main, usage_guard
+
+CODE = {"X-Leis-Access-Token": "codigo-ficticio"}
+WORKER = {"Authorization": "Bearer token-ficticio"}
+SOURCE = {"title": "Lei nº 8.078 de 11/09/1990", "article": "Art. 49", "text": "Art. 49. Prazo de 7 dias.",
+          "number": "8078", "date": "1990-09-11", "law_type": "Lei Ordinária"}
+ASK = {"question": "posso devolver?", "research_mode": "acervo", "provider": "claude"}
+
+
+class Clock:
+    now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    clock = Clock()
+    monkeypatch.setattr(main, "queue", fila_ia.Queue(clock))
+    monkeypatch.setattr(fila_ia.Queue.claim, "__defaults__", (0,))
+    monkeypatch.setenv("LEGAL_AI_ACCESS_TOKEN", "codigo-ficticio")
+    monkeypatch.setenv("LEGAL_COLLECTOR_TOKEN", "token-ficticio")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("LEGAL_AI_RATE_PER_MIN", "30")
+    usage_guard._BUCKETS.clear()
+    monkeypatch.setattr(main, "search", lambda *a, **k: [SOURCE])
+    monkeypatch.setattr(main, "article_notices", lambda *a, **k: [])
+
+    def paid(*_args, **_kwargs):
+        raise AssertionError("chamou a API paga")
+
+    monkeypatch.setattr(main, "authorize_paid_ai", paid)
+    return clock
+
+
+@pytest.fixture
+def client(clock):
+    return TestClient(main.app)
+
+
+def poll(client, *providers):
+    return client.post("/api/collector/next", json={"providers": providers or ["claude"]}, headers=WORKER).json()["task"]
+
+
+def ask(client, **changes):
+    return client.post("/api/ask", json={**ASK, **changes}, headers=CODE)
+
+
+def test_question_goes_to_the_collector_and_comes_back_checked(client):
+    assert poll(client) is None
+    queued = ask(client)
+    assert queued.status_code == 202
+    url = "/api/ask/" + queued.json()["task_id"]
+    task = poll(client)
+    assert task["provider"] == "claude" and "posso devolver?" in task["input"] and "Art. 49" in task["input"]
+    assert client.get(url, headers=CODE).json()["status"] == "running"
+    sent = client.post("/api/collector/tasks/" + task["id"], json={"answer": "Sim, em 7 dias [1]."}, headers=WORKER)
+    assert sent.status_code == 200
+    data = client.get(url, headers=CODE).json()
+    assert data["answer"] == "Sim, em 7 dias [1]." and data["answered_by"] == "Claude Code"
+    assert data["ai_generated"] is True and data["sources"] == [SOURCE]
+    # Entregar de novo não troca a resposta.
+    again = client.post("/api/collector/tasks/" + task["id"], json={"answer": "outra"}, headers=WORKER)
+    assert again.status_code == 409 and client.get(url, headers=CODE).json() == data
+
+
+def test_invented_citation_is_flagged(client):
+    poll(client)
+    url = "/api/ask/" + ask(client).json()["task_id"]
+    task = poll(client)
+    client.post("/api/collector/tasks/" + task["id"],
+                json={"answer": "Veja o art. 999 da Lei nº 8.078/1990."}, headers=WORKER)
+    data = client.get(url, headers=CODE).json()
+    assert data["citation_check"]["status"] == "sem_apoio" and data["answer"].startswith("ATENÇÃO")
+
+
+def test_every_door_needs_its_own_credential(client):
+    poll(client)
+    task_id = ask(client).json()["task_id"]
+    for headers in ({}, {"X-Leis-Access-Token": "errado"}, WORKER):
+        assert client.post("/api/ask", json=ASK, headers=headers).status_code == 403
+        assert client.get("/api/ask/" + task_id, headers=headers).status_code == 403
+        assert client.get("/api/collector/status", headers=headers).status_code == 403
+    for headers in ({}, {"Authorization": "Bearer errado"}, {"Authorization": "Bearer codigo-ficticio"}, CODE):
+        assert client.post("/api/collector/next", json={"providers": ["claude"]}, headers=headers).status_code == 403
+        assert client.post("/api/collector/tasks/" + task_id, json={"answer": "x"}, headers=headers).status_code == 403
+
+
+def test_collector_off_warns_and_never_uses_the_paid_api(client, clock):
+    assert ask(client).status_code == 503
+    poll(client)
+    assert client.get("/api/collector/status", headers=CODE).json() == {"online": ["claude"]}
+    assert ask(client, provider="codex").status_code == 503
+    clock.now += fila_ia.ONLINE_SECONDS
+    response = ask(client)
+    assert response.status_code == 503 and "desligado" in response.json()["detail"]
+
+
+def test_without_the_token_nothing_changes(client, monkeypatch):
+    assert client.get("/api/capabilities").json()["collector_available"] is True
+    monkeypatch.delenv("LEGAL_COLLECTOR_TOKEN")
+    assert client.get("/api/capabilities").json()["collector_available"] is False
+    assert ask(client).status_code == 503
+    assert client.post("/api/collector/next", json={"providers": ["claude"]}, headers=WORKER).status_code == 403
+
+
+def test_only_documents_mode(client):
+    poll(client)
+    for mode in ("auto", "web", "hybrid"):
+        assert ask(client, research_mode=mode).status_code == 422
+
+
+def test_queue_is_limited_and_expires(client, clock):
+    poll(client)
+    ids = [ask(client).json()["task_id"] for _ in range(fila_ia.MAX_ACTIVE)]
+    assert ask(client).status_code == 429
+    task = poll(client)
+    clock.now += fila_ia.EXPIRES_SECONDS
+    assert client.get("/api/ask/" + ids[0], headers=CODE).status_code == 404
+    assert client.post("/api/collector/tasks/" + task["id"], json={"answer": "tarde"}, headers=WORKER).status_code == 409
+    poll(client)
+    assert ask(client).status_code == 202
+
+
+def test_failure_shows_the_reason_and_nothing_from_the_pc(client):
+    poll(client)
+    url = "/api/ask/" + ask(client).json()["task_id"]
+    path = "/api/collector/tasks/" + poll(client)["id"]
+    for body in ({"error": "C:/Users/fulano"}, {}, {"answer": "x", "error": "login"}, {"answer": "  "}):
+        assert client.post(path, json=body, headers=WORKER).status_code == 422
+    client.post(path, json={"error": "login"}, headers=WORKER)
+    response = client.get(url, headers=CODE)
+    assert response.status_code == 502 and response.json()["detail"] == fila_ia.ERRORS["login"]
+
+
+def test_waiting_collector_wakes_up_and_each_task_goes_out_once():
+    queue = fila_ia.Queue()
+    got = []
+    waiting = [threading.Thread(target=lambda: got.append(queue.claim(["claude"], wait=1))) for _ in range(2)]
+    for thread in waiting:
+        thread.start()
+    task_id = queue.add("claude", "i", "p", str)
+    for thread in waiting:
+        thread.join(5)
+    assert sorted(item["id"] if item else "" for item in got) == ["", task_id]
+
+
+def test_question_is_erased_after_the_answer():
+    queue = fila_ia.Queue()
+    task_id = queue.add("codex", "instruções", "pergunta pessoal", lambda answer: {"answer": answer})
+    queue.claim(["codex"], wait=0)
+    assert queue.finish(task_id, answer="ok")
+    assert "pergunta pessoal" not in str(queue._tasks)
+
+
+def test_screen_offers_the_collector_only_when_it_exists():
+    html = (main.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    assert '<fieldset id="provider-switch" class="research-switch" hidden>' in html
+    assert [f'name="provider" value="{name}"' in html for name in ("openai", *fila_ia.PROVIDERS)] == [True] * 3
+    assert 'name="provider" value="openai" checked' in html
+    assert 'collectorAvailable && checkedValue("research_mode") === "acervo"' in html
+    assert "enviada à Anthropic" in html
