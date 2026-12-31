@@ -135,3 +135,15 @@ Pista para testar: em pergunta em linguagem comum, as palavras quase não ajudam
 ("Art. 5º", "Lei 8.078"), que não existem no gabarito e dependem das palavras. Exige perguntas novas.
 Refazer: `python -m avaliacao.palavras_comuns ARQ.json` e `python -m avaliacao.raridade ARQ.json`, com `EMBEDDINGS_ENABLED=1`.
 Brutos: `2026-12-23-palavras-comuns.json` e `2026-12-23-raridade.json` (posição do artigo certo em cada pergunta).
+
+## Contexto na frente do trecho (regra escrita antes de medir, 31/12/2026)
+O trecho de um artigo não diz de que lei é, e a "parte 2" não diz nem o artigo. O teste põe isso na frente do texto só na hora
+de calcular o vetor. O texto mostrado e a busca por palavras não mudam. É uma versão sem IA do Contextual Retrieval.
+
+- **atual**: só o texto do trecho.
+- **nome**: lei e artigo ("Código Civil > Art. 441").
+- **capitulos**: lei, título, capítulo, seção e artigo.
+
+45 perguntas novas em `avaliacao/perguntas-contexto.txt`, escritas sem rodar nenhuma busca com elas. Regra: entre "nome" e
+"capitulos", vence o maior top 5 nas perguntas novas, e o MRR@10 desempata. O vencedor só é adotado se acertar pelo menos 3
+perguntas a mais que o atual no top 5 das novas e não perder mais de 1 no top 5 de cada um dos dois conjuntos antigos.
