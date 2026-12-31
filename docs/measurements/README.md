@@ -147,3 +147,22 @@ de calcular o vetor. O texto mostrado e a busca por palavras não mudam. É uma 
 45 perguntas novas em `avaliacao/perguntas-contexto.txt`, escritas sem rodar nenhuma busca com elas. Regra: entre "nome" e
 "capitulos", vence o maior top 5 nas perguntas novas, e o MRR@10 desempata. O vencedor só é adotado se acertar pelo menos 3
 perguntas a mais que o atual no top 5 das novas e não perder mais de 1 no top 5 de cada um dos dois conjuntos antigos.
+
+**Resultado:** venceu "capitulos", e a regra foi cumprida no limite: 3 acertos a mais nas perguntas novas.
+
+| Acertos no top 5 | atual | nome | **capitulos (adotado)** |
+|---|---|---|---|
+| 45 perguntas novas | 27 (60%) | 26 (58%) | **30 (67%)** |
+| 57 perguntas | 36 (63%) | 35 (61%) | 36 (63%) |
+| 45 de confirmação | 26 (58%) | 24 (53%) | 28 (62%) |
+| MRR@10 (novas / 57 / 45) | 0,438 / 0,476 / 0,349 | 0,439 / 0,479 / 0,350 | 0,480 / 0,490 / 0,375 |
+
+Nas novas, 4 perguntas ganhas e 1 perdida (atrasei o aluguel, posso ser despejado). Somando os três conjuntos, 94 contra 89
+acertos em 147. O ganho é pequeno, e parte dele pode ser sorte. Só o nome da lei e o artigo não ajudaram.
+
+Limites: gabarito escrito com IA, sem revisão de profissional do direito; uma rodada, banco local. No Código Civil, alguns
+títulos vieram da fonte como texto comum e ficam fora do contexto (o do testamento, antes do art. 1.857, por exemplo).
+
+O app passou a fazer isso em `embedding_texts` (`app/ingest.py`), e a carga confere os vetores do mesmo jeito. Os 7.607 textos
+gerados por ele são iguais aos medidos. O script do experimento está no commit `9105a0fc1cd`. As 45 perguntas já foram usadas
+para escolher: a próxima mudança precisa de outras.

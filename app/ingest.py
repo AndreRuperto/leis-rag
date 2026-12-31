@@ -15,11 +15,13 @@ from pathlib import Path
 import yaml
 
 from .db import connection, init_db
+from .referencia import law_name
 
 ARTICLE = re.compile(
     r"(?im)^\s*(?:\*\*)?\s*(Art(?:\.|igo|(?=\s))\s*l?\d+(?:\.\d{3})*[º°o]?(?:-[A-Z]+)?)"
 )
 HEADING = re.compile(r"(?m)^#{1,4}\s+.+$")
+SECTION = re.compile(r"(?m)^(#{2,6})\s+(.+?)\s*$")
 HEADER = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n", re.DOTALL)
 # O único limite de tamanho: o trecho guardado vai inteiro à tela e à IA.
 MAX_PASSAGE = 5000
@@ -162,6 +164,21 @@ def encode_texts(model, texts, kind):
     return model.encode(texts, show_progress_bar=False, normalize_embeddings=True)
 
 
+def embedding_texts(path, title, passages):
+    """Texto que vira vetor: lei, título, capítulo, seção e artigo na frente do trecho. Medido em docs/measurements/README.md.
+
+    passages: [(rótulo, texto)] da lei inteira, na ordem. O título de um capítulo fica no fim do trecho anterior a ele."""
+    texts, sections = [], {}
+    for label, content in passages:
+        parts = [law_name(path) or title, *(sections[level] for level in sorted(sections)),
+                 re.sub(r" \(parte \d+\)$", "", label)]
+        texts.append(" > ".join(parts) + "\n" + content)
+        for found in SECTION.finditer(content):
+            level = len(found[1])
+            sections = {k: v for k, v in sections.items() if k < level} | {level: found[2]}
+    return texts
+
+
 def is_current(conn, path, data_root):
     """Diz se o arquivo já está no banco. Com os vetores ligados, lei sem vetor conta como desatualizada:
     ela ficaria fora da busca por significado e sumiria dos resultados sem erro."""
@@ -216,7 +233,7 @@ def index_file(conn, path, data_root, model=None, force=False):
     conn.execute("DELETE FROM passages WHERE law_id = %s", (law_id,))
 
     passages = parsed["passages"]
-    embeddings = encode_texts(model, [p[1] for p in passages], "passage") if model else None
+    embeddings = encode_texts(model, embedding_texts(db_path, parsed["title"], passages), "passage") if model else None
     rows = []
     for i, (label, content) in enumerate(passages):
         vector = None
