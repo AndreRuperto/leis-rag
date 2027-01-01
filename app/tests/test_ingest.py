@@ -92,3 +92,27 @@ def test_embedding_text_has_law_sections_and_article():
                      "Constituição Federal > TÍTULO II — Dois > Art. 3º"]
     # Lei fora da lista de nomes usa o título do arquivo, e o trecho continua inteiro no fim.
     assert embedding_texts("dados/estaduais/x.md", "Lei nº 1", [("Art. 1º", "Texto.")]) == ["Lei nº 1 > Art. 1º\nTexto."]
+
+
+def test_limit_counts_only_what_was_indexed(tmp_path, monkeypatch):
+    """Com --limit, cada execução avança: o que já está em dia não gasta o limite."""
+    import contextlib
+    from types import SimpleNamespace
+
+    from app import ingest
+
+    for name in "abc":
+        (tmp_path / f"{name}.md").write_text("Art. 1º Texto.", encoding="utf-8")
+    done = []
+    conn = SimpleNamespace(commit=lambda: None, rollback=lambda: None)
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr("sys.argv", ["ingest", "--path", str(tmp_path), "--limit", "1"])
+    monkeypatch.setattr(ingest, "connection", lambda: contextlib.nullcontext(conn))
+    monkeypatch.setattr(ingest, "init_db", lambda conn: None)
+    monkeypatch.setattr(ingest, "encoder", lambda: None)
+    monkeypatch.setattr(ingest, "sync_collection_date", lambda *a: None)
+    monkeypatch.setattr(ingest, "is_current", lambda conn, path, root: path.name in done)
+    monkeypatch.setattr(ingest, "index_file", lambda conn, path, *a, **k: (done.append(path.name), ("indexed", 1))[1])
+    for expected in (1, 2, 3, 3):
+        ingest.main()
+        assert len(done) == expected

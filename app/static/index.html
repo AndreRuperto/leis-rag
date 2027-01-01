@@ -179,7 +179,7 @@
       border-radius:10px;background:var(--surface-tint);color:var(--brand);
       font-size:22px;font-weight:700
     }
-    .ai-availability[hidden],.research-switch[hidden],.ai-auth-panel[hidden]{display:none}
+    .ai-availability[hidden],.research-switch[hidden],.research-card[hidden],.ai-auth-panel[hidden]{display:none}
     .research-switch{border:0;min-width:0;margin:0;padding:25px 26px 12px}
     .research-switch legend{
       display:block;width:100%;padding:0 0 14px;font-size:17px;
@@ -674,12 +674,24 @@
       return collectorAvailable && checkedValue("research_mode") === "acervo" ? checkedValue("provider") || "openai" : "openai";
     }
 
+    // Com a API, toda consulta pede o código. Sem ela, só a que vai para o coletor: os guias seguem livres.
+    const needsCode = () => providerEnabled || currentProvider() !== "openai";
+
     function updateProvider() {
-      const show = currentMode === "ask" && providerEnabled && collectorAvailable && checkedValue("research_mode") === "acervo";
+      const show = currentMode === "ask" && collectorAvailable && checkedValue("research_mode") === "acervo";
       if (show && $("provider-switch").hidden) loadCollectorStatus();
       $("provider-switch").hidden = !show;
       $("ai-privacy").textContent = PRIVACY_NOTICES[currentProvider()];
+      const withAi = currentMode === "ask" && needsCode();
+      $("ai-auth-panel").hidden = !withAi || Boolean(aiAccessCode);
+      $("ai-privacy").hidden = !withAi;
+      // Leitor de tela lê a descrição mesmo escondida: só liga quando o aviso vale.
+      question.removeAttribute("aria-describedby");
+      if (withAi) question.setAttribute("aria-describedby", "ai-privacy");
+      submitLabel.textContent = submitText();
     }
+
+    const submitText = () => currentMode === "search" ? "Pesquisar legislação" : (needsCode() ? "Consultar com IA" : "Consultar referências");
 
     // Só quem tem o código sabe se o PC está ligado. Sem resposta, fica o texto neutro.
     async function loadCollectorStatus() {
@@ -706,17 +718,12 @@
       tabSearch.tabIndex = isSearch ? 0 : -1;
       tabAsk.tabIndex = isSearch ? -1 : 0;
       $("query-panel").setAttribute("aria-labelledby", isSearch ? "tab-search" : "tab-ask");
-      $("research-switch").hidden = isSearch || !providerEnabled;
-      $("ai-auth-panel").hidden = isSearch || !providerEnabled || Boolean(aiAccessCode);
-      $("ai-privacy").hidden = isSearch || !providerEnabled;
+      $("research-switch").hidden = isSearch || !(providerEnabled || collectorAvailable);
       updateProvider();
-      // Leitor de tela lê a descrição mesmo escondida: só liga quando o aviso vale.
-      question.removeAttribute("aria-describedby");
-      if (!$("ai-privacy").hidden) question.setAttribute("aria-describedby", "ai-privacy");
-      submitLabel.textContent = isSearch ? "Pesquisar legislação" : (providerEnabled ? "Consultar com IA" : "Consultar referências");
       $("mode-note").textContent = isSearch
         ? "Encontre artigos e dispositivos na base disponível, com referência ao documento original."
-        : (providerEnabled ? "A IA pode complementar o acervo com fontes externas. Verifique as referências e a vigência." : "Guias editoriais disponíveis para alguns assuntos, sem pesquisa por IA.");
+        : (providerEnabled ? "A IA pode complementar o acervo com fontes externas. Verifique as referências e a vigência."
+          : collectorAvailable ? "Em Só documentos, a IA responde pelo coletor, com o código de acesso. No Automático, só guias e acervo." : "Guias editoriais disponíveis para alguns assuntos, sem pesquisa por IA.");
       if (focus) (isSearch ? tabSearch : tabAsk).focus();
     }
 
@@ -1104,7 +1111,16 @@
           notice.textContent = "Síntese por IA não configurada. A pesquisa nos dispositivos permanece disponível.";
           selectMode("search");
         } else {
-          if (!providerEnabled) {
+          if (!providerEnabled && collectorAvailable) {
+            // Sem a API, quem responde com IA é só o coletor.
+            const openai = document.querySelector('input[name="provider"][value="openai"]');
+            openai.disabled = true;
+            openai.checked = false;
+            openai.closest("label").hidden = true;
+            document.querySelector('input[name="provider"][value="claude"]').checked = true;
+            document.querySelector('input[name="research_mode"][value="auto"]').closest("label").querySelector("small").textContent = "Guias e acervo, sem IA";
+            notice.textContent = "A IA responde pelo coletor, em Só documentos. Os guias editoriais seguem livres.";
+          } else if (!providerEnabled) {
             tabAsk.textContent = "Consultar referências";
             notice.textContent = "Guias editoriais com referências oficiais estão disponíveis para alguns temas. A geração por IA ainda não está habilitada.";
           } else notice.textContent = externalResearchEnabled
@@ -1411,7 +1427,7 @@
         return;
       }
       const filters = { sphere: $("sphere").value, uf, law_type: $("law_type").value.trim() };
-      if (mode === "ask" && providerEnabled && !aiAccessCode) {
+      if (mode === "ask" && needsCode() && !aiAccessCode) {
         $("ai-auth-panel").hidden = false;
         $("ai-access-code").focus();
         result.replaceChildren(make("div", "notice", "Digite primeiro o código privado para liberar a consulta com IA."));
@@ -1430,11 +1446,11 @@
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            ...(providerEnabled && aiAccessCode ? {"X-Leis-Access-Token": aiAccessCode} : {})
+            ...(needsCode() && aiAccessCode ? {"X-Leis-Access-Token": aiAccessCode} : {})
           },
           body: JSON.stringify({
             question:q, ...filters,
-            research_mode: providerEnabled
+            research_mode: providerEnabled || collectorAvailable
               ? (document.querySelector('input[name="research_mode"]:checked')?.value || "auto")
               : "auto",
             provider: currentProvider()
@@ -1466,7 +1482,7 @@
           data = await response.json().catch(() => ({}));
         }
         if (!response.ok) {
-          if (response.status === 403 && providerEnabled) {
+          if (response.status === 403 && needsCode()) {
             aiAccessCode = "";
             $("ai-auth-panel").hidden = false;
           }
@@ -1483,7 +1499,7 @@
           activeRequest = null;
           submitButton.disabled = false;
           submitButton.removeAttribute("aria-busy");
-          submitLabel.textContent = currentMode === "search" ? "Pesquisar legislação" : (providerEnabled ? "Consultar com IA" : "Consultar referências");
+          submitLabel.textContent = submitText();
         }
       }
     }

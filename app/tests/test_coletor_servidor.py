@@ -170,6 +170,78 @@ def test_screen_offers_the_collector_only_when_it_exists():
     assert "enviada à Anthropic" in html
 
 
+def test_screen_reaches_the_collector_without_the_openai_key(tmp_path):
+    """Roda o script da tela: sem a chave da OpenAI, o coletor ainda recebe a pergunta com o código."""
+    import json
+    import re
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js não instalado")
+    html = (main.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    page = tmp_path / "tela.js"
+    page.write_text(r"""
+const radios = {research_mode: ["auto", "web", "acervo"], provider: ["openai", "claude", "codex"]}, all = {};
+function el(id) {
+  const listeners = {}, children = {};
+  return {id, hidden: true, value: "", textContent: "", dataset: {}, style: {}, tabIndex: 0, disabled: false, checked: false,
+    classList: {add() {}, remove() {}, toggle() {}, contains: () => false}, children: [], options: [],
+    setAttribute() {}, removeAttribute() {}, getAttribute: () => null, focus() {}, append() {}, appendChild() {}, replaceChildren() {},
+    addEventListener(type, fn) { (listeners[type] ||= []).push(fn); }, contains: () => false, scrollIntoView() {},
+    fire(type) { return Promise.all((listeners[type] || []).map(fn => fn({preventDefault() {}, target: this, key: ""}))); },
+    click() { return this.fire("click"); }, closest: s => children[s] ||= el(id + s), querySelector: s => children[s] ||= el(id + s), querySelectorAll: () => []};
+}
+const get = id => all[id] ||= el(id);
+const inputs = Object.entries(radios).flatMap(([name, values]) => values.map((value, i) => Object.assign(get(name + value), {name, value, checked: i === 0})));
+const sent = [];
+globalThis.document = Object.assign(el("document"), {documentElement: el("html"), body: el("body"), getElementById: get, createElement: el,
+  createTextNode: el, createElementNS: (_n, t) => el(t),
+  querySelector(s) {
+    const m = s.match(/name="(\w+)"\](?:\[value="(\w+)"\])?(:checked)?/);
+    return m ? inputs.find(i => i.name === m[1] && (!m[2] || i.value === m[2]) && (!m[3] || i.checked)) : get(s);
+  },
+  querySelectorAll: s => s.includes('name="research_mode"') ? inputs : []});
+globalThis.window = globalThis; globalThis.addEventListener = () => {}; globalThis.matchMedia = () => ({matches: false, addEventListener() {}});
+globalThis.localStorage = {getItem: () => null, setItem() {}};
+globalThis.fetch = async (url, options = {}) => {
+  const caps = {ai_available: false, collector_available: true, editorial_guides_available: true, external_research_available: false};
+  if (url === "/api/ask") sent.push({body: JSON.parse(options.body), code: options.headers["X-Leis-Access-Token"] || null});
+  return {ok: url === "/api/capabilities", status: url === "/api/capabilities" ? 200 : 500, json: async () => url === "/api/capabilities" ? caps : {}};
+};
+const choose = id => { inputs.filter(i => i.name === get(id).name).forEach(i => i.checked = i === get(id)); return get(id).fire("change"); };
+const wait = () => new Promise(r => setTimeout(r, 20));
+const SCRIPT = require("fs").readFileSync(process.argv[2], "utf8");
+(0, eval)(SCRIPT);
+(async () => {
+  await wait(); await get("tab-ask").click();
+  const form = Object.values(all).find(e => e.id.includes("form")) ;
+  const send = async () => { get("question").value = "posso devolver?"; await get(process.argv[3]).fire("submit"); await wait(); };
+  const seen = {modes: !get("research-switch").hidden, freeCode: !get("ai-auth-panel").hidden};
+  await send();
+  await choose("research_modeacervo");
+  Object.assign(seen, {providers: !get("provider-switch").hidden, openaiOff: get("provideropenai").disabled, code: !get("ai-auth-panel").hidden,
+    privacy: !get("ai-privacy").hidden && get("ai-privacy").textContent.includes("Anthropic")});
+  await send(); seen.beforeCode = sent.length;
+  get("ai-access-code").value = "codigo"; await get("ai-unlock").click(); await send();
+  console.log(JSON.stringify({...seen, sent}));
+})();
+""", encoding="utf-8")
+    script = tmp_path / "site.js"
+    script.write_text(re.findall(r"<script>(.*?)</script>", html, re.S)[0], encoding="utf-8")
+    form = re.search(r'<form[^>]*id="([^"]+)"', html).group(1)
+    run = subprocess.run([node, str(page), str(script), form], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert run.returncode == 0 and run.stdout, run.stderr
+    seen = json.loads(run.stdout)
+    free, asked = seen.pop("sent")
+    # Os guias gratuitos seguem sem código; o código só é pedido quando o coletor vai responder.
+    assert seen == {"modes": True, "freeCode": False, "providers": True, "openaiOff": True, "code": True,
+                    "privacy": True, "beforeCode": 1}
+    assert free["body"]["provider"] == "openai" and free["code"] is None
+    assert asked["body"]["provider"] == "claude" and asked["body"]["research_mode"] == "acervo" and asked["code"] == "codigo"
+
+
 @pytest.mark.parametrize("door", ["status", "answer", "question"])
 def test_wrong_codes_are_blocked_in_every_door(client, monkeypatch, door):
     def knock(code):
