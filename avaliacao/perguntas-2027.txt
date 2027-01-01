@@ -1,0 +1,10 @@
+# Leis que entraram em 01/01/2027 (Lei 15.040, Lei 15.601 na CLT, Lei 15.579 no Código Civil). Escrito antes de rodar qualquer busca com elas.
+# Confere se o texto novo é encontrado. Não serve para escolher configuração: são poucas perguntas, feitas por quem leu os artigos.
+# pergunta | LEI artigo "trecho que tem de estar no artigo" ; outro artigo aceito
+quem nunca trabalhou pode ter contrato de primeiro emprego com que idade | CLT 441-A "18 (dezoito) e 29 (vinte e nove)"
+quanto tempo dura o contrato de primeiro emprego | CLT 441-D "24 (vinte e quatro) meses"
+quantos jovens a empresa pode contratar no primeiro emprego | CLT 441-C "10% (dez por cento)"
+qual o fgts do contrato de primeiro emprego | CLT 441-F "microempresa"
+até quando a vítima de abuso sexual na infância pode pedir indenização | CC 206 "20 (vinte) anos"
+depois de aceitar meu pedido, em quanto tempo o seguro tem que pagar | SEG 87 "30 (trinta) dias"
+em quanto tempo a seguradora diz se cobre o que aconteceu | SEG 86 "manifestar-se sobre a cobertura"

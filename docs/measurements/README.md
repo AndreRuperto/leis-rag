@@ -166,3 +166,25 @@ títulos vieram da fonte como texto comum e ficam fora do contexto (o do testame
 O app passou a fazer isso em `embedding_texts` (`app/ingest.py`), e a carga confere os vetores do mesmo jeito. Os 7.607 textos
 gerados por ele são iguais aos medidos. O script do experimento está no commit `9105a0fc1cd`. As 45 perguntas já foram usadas
 para escolher: a próxima mudança precisa de outras.
+
+### Conferência com as 17 leis, antes da carga (01/01/2027)
+Banco novo, refeito do zero com o código da `main` e com a Lei 15.040. São 7.744 trechos, todos com vetor.
+
+| Acertos no top 5 | atual (16 leis) | capitulos (16 leis) | **capitulos (17 leis)** |
+|---|---|---|---|
+| 45 perguntas novas | 27 | 30 | 30 |
+| 57 perguntas | 36 | 36 | 35 |
+| 45 de confirmação | 26 | 28 | 27 |
+| Soma (147) | 89 | 94 | 92 |
+
+A regra continua cumprida, no limite. Nenhuma pergunta é sobre seguro, então esta medição não mostra o ganho da lei nova, só o custo de ter
+mais trechos na disputa. Saíram do top 5: internação de adolescente (2º para 7º) e contrato de experiência (5º para 6º).
+
+Nos 6.976 trechos comparados, o vetor é o mesmo de ontem. Além da Lei 15.040, o banco novo separa dois artigos que no antigo vinham
+grudados no anterior (Código Penal, 197; Código Civil, 1.636). Brutos: `2027-01-01-contexto-17-leis-*.json`.
+
+### Depois de atualizar CC e CLT (01/01/2027)
+7.757 trechos. Os três conjuntos ficaram iguais aos da tabela acima: 30, 35 e 27. Em `avaliacao/perguntas-2027.txt`, 7 perguntas sobre as leis
+novas, escritas antes de rodar: 5 em 1º lugar, 1 em 7º (FGTS do primeiro emprego) e 1 não achada (prazo da vítima de abuso na infância, CC 206,
+§ 6º: o artigo é longo e o parágrafo se perde nele). Servem para conferir se o texto entrou, não para comparar configurações.
+Brutos: `2027-01-01-leis-recoletadas-*.json`.

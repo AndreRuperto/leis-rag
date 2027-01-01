@@ -1,0 +1,444 @@
+{
+ "nome": "recoletadas-contexto",
+ "arquivo": "perguntas-contexto.txt",
+ "quando": "2027-01-01T09:24:41+00:00",
+ "indice": {
+  "leis": 17,
+  "trechos": 7757,
+  "com_vetor": 7757
+ },
+ "modelo": "intfloat/multilingual-e5-small",
+ "geral": {
+  "perguntas": 45,
+  "recall@1": 0.356,
+  "recall@3": 0.511,
+  "recall@5": 0.667,
+  "recall@8": 0.711,
+  "recall@10": 0.733,
+  "mrr@10": 0.464
+ },
+ "so_no_indice": {
+  "perguntas": 45,
+  "recall@1": 0.356,
+  "recall@3": 0.511,
+  "recall@5": 0.667,
+  "recall@8": 0.711,
+  "recall@10": 0.733,
+  "mrr@10": 0.464
+ },
+ "tempo_ms": {
+  "p50": 116,
+  "max": 171
+ },
+ "itens": [
+  {
+   "pergunta": "igreja paga imposto",
+   "gabarito": [
+    "CF 150"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 155 (parte 2)"
+  },
+  {
+   "pergunta": "quem pode propor mudança na constituição",
+   "gabarito": [
+    "CF 60"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 60"
+  },
+  {
+   "pergunta": "quantos senadores cada estado tem",
+   "gabarito": [
+    "CF 46"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 674"
+  },
+  {
+   "pergunta": "quais polícias existem no brasil",
+   "gabarito": [
+    "CF 144"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 144"
+  },
+  {
+   "pergunta": "fui mal atendido por um prestador de serviço e tive prejuízo, ele responde",
+   "gabarito": [
+    "CDC 14"
+   ],
+   "no_indice": true,
+   "posicao": 3,
+   "primeiro": "Lei nº 8.078 de 11/09/1990 · Art. 39"
+  },
+  {
+   "pergunta": "pagando o empréstimo antes do prazo tenho desconto nos juros",
+   "gabarito": [
+    "CDC 52"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 206"
+  },
+  {
+   "pergunta": "o consumidor tem que provar que está certo na justiça",
+   "gabarito": [
+    "CDC 6"
+   ],
+   "no_indice": true,
+   "posicao": 8,
+   "primeiro": "Lei nº 8.078 de 11/09/1990 · Art. 51"
+  },
+  {
+   "pergunta": "em quanto tempo a empresa tem que assinar minha carteira",
+   "gabarito": [
+    "CLT 29"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 9.503 de 23/09/1997 · Art. 159"
+  },
+  {
+   "pergunta": "quantos dias de aviso prévio eu tenho que cumprir",
+   "gabarito": [
+    "CLT 487"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 487"
+  },
+  {
+   "pergunta": "a empresa pode descontar do meu salário o que eu quebrei",
+   "gabarito": [
+    "CLT 462"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 462"
+  },
+  {
+   "pergunta": "faço o mesmo trabalho que meu colega e ganho menos",
+   "gabarito": [
+    "CLT 461"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 611-A"
+  },
+  {
+   "pergunta": "posso dividir minhas férias em partes",
+   "gabarito": [
+    "CLT 134"
+   ],
+   "no_indice": true,
+   "posicao": 5,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 136"
+  },
+  {
+   "pergunta": "grávida pode trabalhar em lugar insalubre",
+   "gabarito": [
+    "CLT 394-A"
+   ],
+   "no_indice": true,
+   "posicao": 3,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 195"
+  },
+  {
+   "pergunta": "quem é proibido de casar um com o outro",
+   "gabarito": [
+    "CC 1.521"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1.517"
+  },
+  {
+   "pergunta": "com quem fica a guarda dos filhos depois da separação",
+   "gabarito": [
+    "CC 1.583",
+    "CC 1.584"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1.584"
+  },
+  {
+   "pergunta": "filho que matou o pai perde a herança",
+   "gabarito": [
+    "CC 1.814"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1.843"
+  },
+  {
+   "pergunta": "meu terreno não tem saída para a rua, o vizinho tem que deixar eu passar",
+   "gabarito": [
+    "CC 1.285"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1.285"
+  },
+  {
+   "pergunta": "posso pegar de volta o que eu doei",
+   "gabarito": [
+    "CC 555"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 555"
+  },
+  {
+   "pergunta": "comprei uma coisa usada e depois apareceu um defeito escondido",
+   "gabarito": [
+    "CC 441"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 8.078 de 11/09/1990 · Art. 18"
+  },
+  {
+   "pergunta": "quais são os deveres de quem é casado",
+   "gabarito": [
+    "CC 1.566"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 10.406 de 10/01/2002 · Art. 1.566"
+  },
+  {
+   "pergunta": "fim de semana conta no prazo do processo",
+   "gabarito": [
+    "CPC 219"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Decreto-Lei nº 3.689 de 03/10/1941 · Art. 798"
+  },
+  {
+   "pergunta": "quem tem que provar o que diz no processo",
+   "gabarito": [
+    "CPC 373"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 13.105 de 16/03/2015 · Art. 464"
+  },
+  {
+   "pergunta": "pessoa doente ou idosa passa na frente nos processos",
+   "gabarito": [
+    "CPC 1.048",
+    "IDOSO 71"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 10.741 de 01/10/2003 · Art. 71"
+  },
+  {
+   "pergunta": "bati em alguém e machuquei, qual a pena",
+   "gabarito": [
+    "CP 129"
+   ],
+   "no_indice": true,
+   "posicao": 9,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 121"
+  },
+  {
+   "pergunta": "funcionário público que desvia dinheiro comete qual crime",
+   "gabarito": [
+    "CP 312"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 312"
+  },
+  {
+   "pergunta": "ofereci dinheiro para o policial não me multar",
+   "gabarito": [
+    "CP 333"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Decreto-Lei nº 3.689 de 03/10/1941 · Art. 39"
+  },
+  {
+   "pergunta": "quebraram meu carro de propósito, isso é crime",
+   "gabarito": [
+    "CP 163"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 9.503 de 23/09/1997 · Art. 291"
+  },
+  {
+   "pergunta": "entraram na minha casa sem eu deixar, qual o crime",
+   "gabarito": [
+    "CP 150"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 150"
+  },
+  {
+   "pergunta": "a polícia pode me revistar na rua",
+   "gabarito": [
+    "CPP 244"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 9.503 de 23/09/1997 · Art. 94"
+  },
+  {
+   "pergunta": "em quantos dias a polícia tem que terminar o inquérito de quem está preso",
+   "gabarito": [
+    "CPP 10"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 3.689 de 03/10/1941 · Art. 10"
+  },
+  {
+   "pergunta": "os pais podem bater no filho para educar",
+   "gabarito": [
+    "ECA 18-A"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 101"
+  },
+  {
+   "pergunta": "posso vender cerveja para menor de idade",
+   "gabarito": [
+    "ECA 81"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 81"
+  },
+  {
+   "pergunta": "ele descumpriu a medida protetiva, o que acontece",
+   "gabarito": [
+    "LMP 24-A"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 11.340 de 07/08/2006 · Art. 19"
+  },
+  {
+   "pergunta": "agressão de ex-namorado entra na lei da mulher",
+   "gabarito": [
+    "LMP 5"
+   ],
+   "no_indice": true,
+   "posicao": 7,
+   "primeiro": "Decreto-Lei nº 2.848 de 07/12/1940 · Art. 121"
+  },
+  {
+   "pergunta": "site pode guardar dados de criança",
+   "gabarito": [
+    "LGPD 14"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 13.709 de 14/08/2018 · Art. 14"
+  },
+  {
+   "pergunta": "qual a punição para a empresa que usa mal meus dados",
+   "gabarito": [
+    "LGPD 52"
+   ],
+   "no_indice": true,
+   "posicao": 2,
+   "primeiro": "Lei nº 13.709 de 14/08/2018 · Art. 11"
+  },
+  {
+   "pergunta": "servidor pode ter dois cargos públicos",
+   "gabarito": [
+    "SERV 118",
+    "CF 37"
+   ],
+   "no_indice": true,
+   "posicao": 3,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 39"
+  },
+  {
+   "pergunta": "quantos dias de férias o servidor federal tem",
+   "gabarito": [
+    "SERV 77"
+   ],
+   "no_indice": true,
+   "posicao": 3,
+   "primeiro": "Lei nº 8.112 de 11/12/1990 · Art. 79"
+  },
+  {
+   "pergunta": "atrasei o aluguel, posso ser despejado",
+   "gabarito": [
+    "INQ 9"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 8.245 de 18/10/1991 · Art. 62"
+  },
+  {
+   "pergunta": "o dono pode aumentar o aluguel para o preço de mercado",
+   "gabarito": [
+    "INQ 19"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 8.245 de 18/10/1991 · Art. 72"
+  },
+  {
+   "pergunta": "dirigir sem ter carteira dá multa",
+   "gabarito": [
+    "CTB 162"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 9.503 de 23/09/1997 · Art. 162"
+  },
+  {
+   "pergunta": "criança pode andar no banco da frente do carro",
+   "gabarito": [
+    "CTB 64"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 9.503 de 23/09/1997 · Art. 64"
+  },
+  {
+   "pergunta": "o juizado cobra taxa para entrar com processo",
+   "gabarito": [
+    "JEC 54"
+   ],
+   "no_indice": true,
+   "posicao": 5,
+   "primeiro": "Lei nº 13.105 de 16/03/2015 · Art. 740"
+  },
+  {
+   "pergunta": "idoso internado pode ter acompanhante",
+   "gabarito": [
+    "IDOSO 16"
+   ],
+   "no_indice": true,
+   "posicao": 4,
+   "primeiro": "Lei nº 10.741 de 01/10/2003 · Art. 15"
+  },
+  {
+   "pergunta": "com que idade posso me aposentar",
+   "gabarito": [
+    "PREV 48",
+    "CF 201"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Constituição da República Federativa do Brasil de 1988 · Art. 40"
+  }
+ ]
+}

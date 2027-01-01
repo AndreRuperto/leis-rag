@@ -1,7 +1,7 @@
 """Avisos de vigência conferidos à mão, para quando o texto coletado ficou para trás da lei.
 
 Cada aviso aparece junto do artigo no resultado e vai também no contexto da IA. Não altera o texto
-coletado. Aviso ligado a uma coleta antiga some sozinho quando a lei for recoletada.
+coletado. Aviso ligado a uma coleta antiga some sozinho quando a lei for recoletada com o texto novo.
 Fontes oficiais conferidas em 27/12/2026 no Planalto.
 """
 from dataclasses import dataclass
@@ -14,6 +14,7 @@ LEI_SEGUROS = PLANALTO + "2024/lei/L15040.htm"
 LEI_PATERNIDADE = PLANALTO + "2026/Lei/L15371.htm"
 LEI_PRESCRICAO = PLANALTO + "2026/lei/l15579.htm"
 VIRADA = date(2027, 1, 1)
+ANTES_DA_PATERNIDADE = "Vide Lei nº 15.371"   # a fonte ainda mostra o texto anterior e só remete à lei nova
 BRASILIA = timezone(timedelta(hours=-3))   # fixo: a imagem slim não traz a lista de fusos
 
 
@@ -27,6 +28,7 @@ class Notice:
     since: date | None = None            # mostra a partir deste dia
     until: date | None = None            # mostra antes deste dia
     collected_before: date | None = None  # só para texto coletado antes deste dia
+    old_mark: str | None = None          # ou para texto que ainda traz esta marca: a fonte pode recoletar sem mudar o artigo
     contains: str | None = None          # separa o ADCT da Constituição, que repetem números
 
 
@@ -57,7 +59,7 @@ NOTICES = (
            LEI_PATERNIDADE, until=VIRADA),
     Notice(CLT, _articles(473),
            "Licença-paternidade: os 5 dias do inciso III valeram até 31/12/2026. Agora os prazos são " + _PRAZOS,
-           LEI_PATERNIDADE, since=VIRADA, collected_before=VIRADA),
+           LEI_PATERNIDADE, since=VIRADA, collected_before=VIRADA, old_mark=ANTES_DA_PATERNIDADE),
     Notice(CLT, _articles(473), "Licença-paternidade: " + _PRAZOS,
            LEI_PATERNIDADE, since=VIRADA),
     Notice(CF, _articles(10),
@@ -69,7 +71,8 @@ NOTICES = (
     *(Notice(path, articles, "Este artigo muda em 01/01/2027 (Lei 15.371/2026, licença-paternidade).",
              LEI_PATERNIDADE, until=VIRADA) for path, articles in ((CLT, _CLT_ALTERADOS), (PREV, _PREV_ALTERADOS))),
     *(Notice(path, articles, "Este artigo mudou em 01/01/2027 (Lei 15.371/2026, licença-paternidade). "
-             "O texto abaixo é o anterior.", LEI_PATERNIDADE, since=VIRADA, collected_before=VIRADA)
+             "O texto abaixo é o anterior.", LEI_PATERNIDADE, since=VIRADA, collected_before=VIRADA,
+             old_mark=ANTES_DA_PATERNIDADE)
       for path, articles in ((CLT, _CLT_ALTERADOS), (PREV, _PREV_ALTERADOS))),
 )
 
@@ -95,7 +98,9 @@ def notices_for(path, label, content="", collected_at=None, day=None):
         if (notice.path == path and article in notice.articles
                 and (notice.since is None or day >= notice.since)
                 and (notice.until is None or day < notice.until)
-                and (notice.collected_before is None or collected < notice.collected_before)
+                and (notice.collected_before is None or collected < notice.collected_before
+                     # Artigo dividido: a marca fica numa parte só, e na dúvida é melhor avisar em todas.
+                     or (notice.old_mark is not None and (notice.old_mark in content or "(parte " in label)))
                 and (notice.contains is None or notice.contains in content)):
             found.setdefault(notice.source_url, notice)
     return [{"text": n.text, "source_url": n.source_url, "status": n.status} for n in found.values()]
