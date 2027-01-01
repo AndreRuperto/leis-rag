@@ -21,7 +21,7 @@ from psycopg.conninfo import conninfo_to_dict
 from psycopg.rows import dict_row
 
 from .db import DEFAULT_DATABASE_URL, connection, init_db
-from .ingest import embedding_model_name, encode_texts, encoder
+from .ingest import embedding_model_name, embedding_texts, encode_texts, encoder
 
 LAW = ("path", "title", "sphere", "uf", "law_type", "number", "law_date", "status", "text_version", "source_url",
        "checksum", "collected_at")
@@ -48,19 +48,26 @@ def counts(conn):
 
 
 def check_model(conn):
-    """Recalcula cinco trechos: pega vetor feito por outro modelo antes de ele chegar ao site."""
+    """Recalcula cinco trechos: pega vetor de outro modelo, ou sem o contexto na frente, antes de ele chegar ao site."""
     model = encoder()
     if model is None:
         raise TransferError("Ligue EMBEDDINGS_ENABLED=1 para conferir os vetores, ou use --sem-conferir-modelo.")
     import numpy as np
-    rows = conn.execute("""SELECT content, embedding::text FROM (
+    rows = conn.execute("""SELECT law_id, ordinal, embedding::text FROM (
             SELECT *, row_number() OVER (ORDER BY id) - 1 AS n, count(*) OVER () AS total
             FROM passages WHERE embedding IS NOT NULL) t
         WHERE n IN (0, total / 4, total / 2, total * 3 / 4, total - 1)""").fetchall()
-    fresh = encode_texts(model, [row[0] for row in rows], "passage")
-    worst = min(float(np.dot(vector, json.loads(row[1]))) for vector, row in zip(fresh, rows))
+    texts = []
+    for law_id, ordinal, _ in rows:
+        path, title = conn.execute("SELECT path, title FROM laws WHERE id = %s", (law_id,)).fetchone()
+        # O contexto do trecho vem dos anteriores da mesma lei.
+        passages = conn.execute("SELECT label, content FROM passages WHERE law_id = %s AND ordinal <= %s ORDER BY ordinal",
+                                (law_id, ordinal)).fetchall()
+        texts.append(embedding_texts(path, title, passages)[-1])
+    fresh = encode_texts(model, texts, "passage")
+    worst = min(float(np.dot(vector, json.loads(row[2]))) for vector, row in zip(fresh, rows))
     if worst < MIN_SIMILARITY:
-        raise TransferError(f"Os vetores do banco não são do modelo atual (semelhança {worst:.4f}). "
+        raise TransferError(f"Os vetores do banco não são do modelo ou do contexto atual (semelhança {worst:.4f}). "
                             "Reindexe com --force antes de exportar.")
     return round(worst, 6)
 
