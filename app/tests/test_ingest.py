@@ -1,5 +1,5 @@
 """Testes unitários de parsing sem depender de um PostgreSQL em execução."""
-from app.ingest import parse_document, split_long, split_passages
+from app.ingest import embedding_texts, parse_document, split_long, split_passages
 
 
 def test_constitution_articles():
@@ -76,3 +76,19 @@ def test_collection_date_from_header_and_constitution():
     text = "# Constituição\n\n> Fonte: [texto](https://exemplo.br/), obtido em 2026-10-20. Nota.\n\nArt. 1º Texto.\n"
     assert parse_document(text, "constituicao.md")["collected_at"] == "2026-10-20"
     assert parse_document("Art. 1º Documento obtido em 2020-01-01.", "federal/a.md")["collected_at"] == ""
+
+
+def test_embedding_text_has_law_sections_and_article():
+    passages = [("Introdução", "## TÍTULO I — Um\n\n### CAPÍTULO I — A"),
+                ("Art. 1º", "**Art. 1º** Primeiro.\n\n### CAPÍTULO II — B"),
+                ("Art. 2º", "**Art. 2º** Segundo."),
+                ("Art. 2º (parte 2)", "Fim do segundo.\n\n## TÍTULO II — Dois"),
+                ("Art. 3º", "**Art. 3º** Terceiro.")]
+    first = [text.split("\n")[0] for text in embedding_texts("dados/constituicao.md", "sem uso", passages)]
+    assert first == ["Constituição Federal > Introdução",
+                     "Constituição Federal > TÍTULO I — Um > CAPÍTULO I — A > Art. 1º",
+                     "Constituição Federal > TÍTULO I — Um > CAPÍTULO II — B > Art. 2º",
+                     "Constituição Federal > TÍTULO I — Um > CAPÍTULO II — B > Art. 2º",
+                     "Constituição Federal > TÍTULO II — Dois > Art. 3º"]
+    # Lei fora da lista de nomes usa o título do arquivo, e o trecho continua inteiro no fim.
+    assert embedding_texts("dados/estaduais/x.md", "Lei nº 1", [("Art. 1º", "Texto.")]) == ["Lei nº 1 > Art. 1º\nTexto."]
