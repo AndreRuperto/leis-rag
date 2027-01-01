@@ -17,6 +17,10 @@ from .db import connection
 _WINDOW_SECONDS = 60
 _BUCKETS = defaultdict(deque)
 _BUCKET_LOCK = threading.Lock()
+# Códigos errados por cliente: depois de alguns, nem o certo passa até a janela vencer.
+_WRONG_LIMIT = 5
+_WRONG_WINDOW = 15 * 60
+_WRONG = defaultdict(deque)
 
 
 def ai_configured():
@@ -75,8 +79,33 @@ def _matches(received, variable):
     )
 
 
-def check_access(access_token: str | None):
-    if not _matches(access_token, "LEGAL_AI_ACCESS_TOKEN"):
+def _client(request: Request):
+    """Quem está chamando. No Railway a conexão vem do proxy, que grava o endereço real em X-Real-IP.
+
+    Fora dele qualquer um pode inventar esse cabeçalho, então vale o endereço da conexão."""
+    if os.getenv("RAILWAY_ENVIRONMENT_ID") and request.headers.get("x-real-ip"):
+        return request.headers["x-real-ip"].strip()
+    return request.client.host if request.client else "unknown"
+
+
+def check_access(request: Request, access_token: str | None):
+    """Confere o código. O certo também é recusado no bloqueio, senão dava para continuar tentando."""
+    client, now = _client(request), time.monotonic()
+    with _BUCKET_LOCK:
+        wrong = _WRONG.get(client, ())
+        while wrong and wrong[0] < now - _WRONG_WINDOW:
+            wrong.popleft()
+        blocked = len(wrong) >= _WRONG_LIMIT
+        valid = not blocked and _matches(access_token, "LEGAL_AI_ACCESS_TOKEN")
+        if access_token and not blocked and not valid:   # sem código não é tentativa
+            _WRONG[client].append(now)
+            if len(_WRONG) > 5000:
+                for key in [k for k, v in _WRONG.items() if not v or v[-1] < now - _WRONG_WINDOW]:
+                    _WRONG.pop(key)
+    if blocked:
+        raise HTTPException(status_code=429, detail="Muitos códigos errados. Tente de novo em 15 minutos.",
+                            headers={"Retry-After": str(_WRONG_WINDOW)})
+    if not valid:
         raise HTTPException(status_code=403, detail="Código de acesso à IA inválido ou ausente.")
 
 
@@ -84,7 +113,7 @@ def authorize_collector_question(request: Request, access_token: str | None):
     """Pergunta para o coletor: mesmo código e limite por minuto, sem gastar a cota diária da API paga."""
     if not collector_configured():
         raise HTTPException(status_code=503, detail="O coletor não está configurado neste ambiente.")
-    check_access(access_token)
+    check_access(request, access_token)
     _rate_limit(request.client.host if request.client else "unknown")
 
 
@@ -106,7 +135,7 @@ def authorize_paid_ai(request: Request, access_token: str | None):
             status_code=503,
             detail="A API paga de IA ainda não está disponível neste ambiente.",
         )
-    check_access(access_token)
+    check_access(request, access_token)
 
     remote = request.client.host if request.client else "unknown"
     _rate_limit(remote)
