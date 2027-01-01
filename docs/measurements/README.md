@@ -182,3 +182,9 @@ mais trechos na disputa. Saíram do top 5: internação de adolescente (2º para
 
 Nos 6.976 trechos comparados, o vetor é o mesmo de ontem. Além da Lei 15.040, o banco novo separa dois artigos que no antigo vinham
 grudados no anterior (Código Penal, 197; Código Civil, 1.636). Brutos: `2027-01-01-contexto-17-leis-*.json`.
+
+### Depois de atualizar CC e CLT (01/01/2027)
+7.757 trechos. Os três conjuntos ficaram iguais aos da tabela acima: 30, 35 e 27. Em `avaliacao/perguntas-2027.txt`, 7 perguntas sobre as leis
+novas, escritas antes de rodar: 5 em 1º lugar, 1 em 7º (FGTS do primeiro emprego) e 1 não achada (prazo da vítima de abuso na infância, CC 206,
+§ 6º: o artigo é longo e o parágrafo se perde nele). Servem para conferir se o texto entrou, não para comparar configurações.
+Brutos: `2027-01-01-leis-recoletadas-*.json`.

@@ -5,8 +5,13 @@
   e de 26 para 28 nas de confirmação (`docs/measurements/README.md`)
 - [x] Merge (PR 36, 01/01/2027). Sozinho, não muda o site: os vetores de lá continuam os antigos e funcionam
 - [x] Vetores das 17 leis refeitos no PC, com a 15.040, no banco local `leis_contexto`: top 5 de 30, 35 e 27 (soma 92, contra 89 hoje)
-- [ ] Carregar no site, com o sim do André: `C:\backup-leis-rag\2027-01-01-carga-17-leis.jsonl.gz`, pelo `app.transfer` com `--backup`.
-  Antes, decidir se CC, CLT e Lei 8.213 são recoletadas, para fazer uma carga só
+- [x] CC e CLT atualizados pelo texto compilado do normas.leg.br (01/01/2027): arts. 441-A a 441-M da CLT e art. 206 do CC. A Lei 8.213
+  não mudou na fonte e ficou com a data antiga de propósito. Os avisos da licença-paternidade agora seguem a marca "Vide Lei nº 15.371"
+  do texto, e não só a data da coleta. Medição igual: 30, 35 e 27
+- [ ] Merge deste código e publicação. **Tem que vir antes da carga**: com o código antigo, a data nova da CLT apagaria os avisos
+- [ ] Carregar no site, com o sim do André: `C:\backup-leis-rag\2027-01-01-carga-17-leis-recoletadas.jsonl.gz`, pelo `app.transfer` com
+  `--backup`. Depois conferir `art. 473 da CLT`, `art. 757 do código civil` e `contrato de primeiro emprego`
+- [ ] Quando a fonte trouxer o texto novo da licença-paternidade (CLT e Lei 8.213), recoletar. Ver também a Constituição e as outras 13 leis
 
 ## 29/12/2026 · `feat/trava-citacao` (PR 27 aberto, sem deploy)
 - [x] Trava em código contra citação inventada (`app/citacoes.py`), com o campo novo `citation_check`
@@ -56,7 +61,7 @@ Para publicar:
 2. Conferir no site: `art. 121 do código penal`, `CC 186`, `art. 757 do código civil` e `licença-paternidade`.
 3. Depois, no PC: `EMBEDDINGS_ENABLED=1 python -m avaliacao.indexar`, medir com `python -m avaliacao.avaliar`
    e carregar com `app.transfer` (com `--backup`).
-4. Depois de 01/01/2027: recoletar CC, CLT e Lei 8.213. Os avisos presos à coleta antiga somem sozinhos.
+4. Recoleta de CC, CLT e Lei 8.213: feita em 01/01/2027, ver o começo deste arquivo.
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.

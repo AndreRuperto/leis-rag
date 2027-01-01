@@ -1,0 +1,98 @@
+{
+ "nome": "recoletadas-novas",
+ "arquivo": "perguntas-2027.txt",
+ "quando": "2027-01-01T09:24:54+00:00",
+ "indice": {
+  "leis": 17,
+  "trechos": 7757,
+  "com_vetor": 7757
+ },
+ "modelo": "intfloat/multilingual-e5-small",
+ "geral": {
+  "perguntas": 7,
+  "recall@1": 0.714,
+  "recall@3": 0.714,
+  "recall@5": 0.714,
+  "recall@8": 0.857,
+  "recall@10": 0.857,
+  "mrr@10": 0.735
+ },
+ "so_no_indice": {
+  "perguntas": 7,
+  "recall@1": 0.714,
+  "recall@3": 0.714,
+  "recall@5": 0.714,
+  "recall@8": 0.857,
+  "recall@10": 0.857,
+  "mrr@10": 0.735
+ },
+ "tempo_ms": {
+  "p50": 95,
+  "max": 144
+ },
+ "itens": [
+  {
+   "pergunta": "quem nunca trabalhou pode ter contrato de primeiro emprego com que idade",
+   "gabarito": [
+    "CLT 441-A"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 441-A"
+  },
+  {
+   "pergunta": "quanto tempo dura o contrato de primeiro emprego",
+   "gabarito": [
+    "CLT 441-D"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 441-D"
+  },
+  {
+   "pergunta": "quantos jovens a empresa pode contratar no primeiro emprego",
+   "gabarito": [
+    "CLT 441-C"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 441-C"
+  },
+  {
+   "pergunta": "qual o fgts do contrato de primeiro emprego",
+   "gabarito": [
+    "CLT 441-F"
+   ],
+   "no_indice": true,
+   "posicao": 7,
+   "primeiro": "Decreto-Lei nº 5.452 de 01/05/1943 · Art. 441-B"
+  },
+  {
+   "pergunta": "até quando a vítima de abuso sexual na infância pode pedir indenização",
+   "gabarito": [
+    "CC 206"
+   ],
+   "no_indice": true,
+   "posicao": null,
+   "primeiro": "Lei nº 8.069 de 13/07/1990 · Art. 227-B"
+  },
+  {
+   "pergunta": "depois de aceitar meu pedido, em quanto tempo o seguro tem que pagar",
+   "gabarito": [
+    "SEG 87"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 15.040 de 09/12/2024 · Art. 87"
+  },
+  {
+   "pergunta": "em quanto tempo a seguradora diz se cobre o que aconteceu",
+   "gabarito": [
+    "SEG 86"
+   ],
+   "no_indice": true,
+   "posicao": 1,
+   "primeiro": "Lei nº 15.040 de 09/12/2024 · Art. 86"
+  }
+ ]
+}

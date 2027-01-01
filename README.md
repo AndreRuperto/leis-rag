@@ -9,6 +9,10 @@ Todo o conteúdo da pasta [`dados/`](dados/) é uma cópia do repositório **[ct
 - Repositório original: https://github.com/ctresb/leis
 - Commit de referência: [`15eb09b618f`](https://github.com/ctresb/leis/commit/15eb09b618f) ("Acrescenta 4138 atos priorizando series com metas abertas")
 - Data da cópia: 24/10/2026
+- Mudanças feitas aqui em 01/01/2027, a partir do texto compilado do [normas.leg.br](https://normas.leg.br/), porque o repositório original ainda
+  não as tinha: na CLT, o capítulo do contrato de primeiro emprego (arts. 441-A a 441-M, Lei 15.601/2026); no Código Civil, o art. 206
+  (§ 6º da Lei 15.579/2026 e a revogação do inciso II do § 1º). Os arts. 757 a 802 do Código Civil, já revogados, continuam no arquivo como
+  histórico, e o site avisa isso.
 
 O crédito pela coleta, conversão, OCR, normalização e auditoria do acervo é integralmente do projeto original. A documentação dele foi mantida sem alterações em [`dados/README.md`](dados/README.md), [`dados/COBERTURA.md`](dados/COBERTURA.md) e [`dados/PROGRESSO.md`](dados/PROGRESSO.md).
 
