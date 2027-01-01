@@ -47,6 +47,16 @@ def test_other_clt_articles_warn_until_recollected():
     assert texts(CLT, "Art. 392", JAN, collected_at="2027-01-15") == []
 
 
+def test_recollected_text_that_did_not_change_keeps_the_warning():
+    # Em 01/01/2027 a fonte oficial ainda trazia o texto anterior, só com "Vide Lei nº 15.371".
+    old = "**Art. 392.** 120 dias. *(Vide Lei nº 15.371, de 31/3/2026)*"
+    assert "é o anterior" in texts(CLT, "Art. 392", JAN, old, "2027-01-15")[0]
+    assert "5 dias" in texts(CLT, "Art. 473", JAN, old, "2027-01-15")[0]
+    assert "é o anterior" in texts(CLT, "Art. 592 (parte 2)", JAN, "Resto do artigo.", "2027-01-15")[0]
+    new = "**Art. 392.** 120 dias. *(Artigo com redação dada pela Lei nº 15.371, de 31/3/2026)*"
+    assert texts(CLT, "Art. 392", JAN, new, "2027-01-15") == []
+
+
 def test_transitional_act_is_told_apart_from_the_constitution():
     assert texts(CF, "Art. 10", DEZ, "É assegurada a participação dos trabalhadores") == []
     assert "até 31/12/2026" in texts(CF, "Art. 10", DEZ, "o prazo da licença-paternidade")[0]
