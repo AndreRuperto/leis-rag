@@ -30,6 +30,7 @@ def clock(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("LEGAL_AI_RATE_PER_MIN", "30")
     usage_guard._BUCKETS.clear()
+    usage_guard._WRONG.clear()
     monkeypatch.setattr(main, "search", lambda *a, **k: [SOURCE])
     monkeypatch.setattr(main, "article_notices", lambda *a, **k: [])
 
@@ -239,3 +240,34 @@ const SCRIPT = require("fs").readFileSync(process.argv[2], "utf8");
                     "privacy": True, "beforeCode": 1}
     assert free["body"]["provider"] == "openai" and free["code"] is None
     assert asked["body"]["provider"] == "claude" and asked["body"]["research_mode"] == "acervo" and asked["code"] == "codigo"
+
+
+@pytest.mark.parametrize("door", ["status", "answer", "question"])
+def test_wrong_codes_are_blocked_in_every_door(client, monkeypatch, door):
+    def knock(code):
+        headers = {"X-Leis-Access-Token": code} if code else {}
+        if door == "question":
+            return client.post("/api/ask", json=ASK, headers=headers).status_code
+        return client.get("/api/collector/status" if door == "status" else "/api/ask/x", headers=headers).status_code
+
+    now = [1000.0]
+    monkeypatch.setattr(usage_guard.time, "monotonic", lambda: now[0])
+    assert [knock(None) for _ in range(8)] == [403] * 8   # sem código não é tentativa
+    assert [knock(f"errado-{n}") for n in range(7)] == [403] * 5 + [429] * 2
+    assert knock("codigo-ficticio") == 429
+    assert client.get("/api/collector/status", headers=CODE).status_code == 429   # vale entre as portas
+    now[0] += usage_guard._WRONG_WINDOW + 1
+    assert knock("codigo-ficticio") not in (403, 429)
+
+
+def test_block_is_per_visitor_and_ignores_forged_address_outside_railway(client, monkeypatch):
+    def status(code, ip):
+        headers = {"X-Leis-Access-Token": code, "X-Real-IP": ip}
+        return client.get("/api/collector/status", headers=headers).status_code
+
+    monkeypatch.delenv("RAILWAY_ENVIRONMENT_ID", raising=False)
+    assert [status("errado", f"10.0.0.{n}") for n in range(6)] == [403] * 5 + [429]
+    usage_guard._WRONG.clear()
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT_ID", "x")
+    assert [status("errado", "10.0.0.1") for _ in range(6)] == [403] * 5 + [429]
+    assert status("codigo-ficticio", "10.0.0.2") == 200

@@ -201,8 +201,8 @@ def ask_collector(body, request, access_token):
 
 
 @app.get("/api/ask/{task_id}")
-def ask_result(task_id: str, access_token: str | None = Header(default=None, alias="X-Leis-Access-Token")):
-    check_access(access_token)
+def ask_result(task_id: str, request: Request, access_token: str | None = Header(default=None, alias="X-Leis-Access-Token")):
+    check_access(request, access_token)
     found = queue.state(task_id)
     if found is None:
         raise HTTPException(status_code=404, detail="Esta pergunta venceu ou o site reiniciou. Pergunte de novo.")
@@ -213,8 +213,8 @@ def ask_result(task_id: str, access_token: str | None = Header(default=None, ali
 
 
 @app.get("/api/collector/status")
-def collector_status(access_token: str | None = Header(default=None, alias="X-Leis-Access-Token")):
-    check_access(access_token)
+def collector_status(request: Request, access_token: str | None = Header(default=None, alias="X-Leis-Access-Token")):
+    check_access(request, access_token)
     return {"online": queue.online()}
 
 
