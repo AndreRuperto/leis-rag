@@ -3,9 +3,10 @@
 ## 31/12/2026 · `feat/contexto-nos-vetores` (fora do ar)
 - [x] Lei, capítulo e artigo na frente do trecho ao calcular o vetor: top 5 de 27 para 30 em 45 perguntas novas, 36 e 36 nas 57
   e de 26 para 28 nas de confirmação (`docs/measurements/README.md`)
-- [ ] Merge. Sozinho, não muda o site: os vetores de lá continuam os antigos e funcionam
-- [ ] Refazer os vetores com `EMBEDDINGS_ENABLED=1 python -m avaliacao.indexar --force` (inclui a Lei 15.040), medir e carregar com
-  `app.transfer` e `--backup`. O banco local `leis_ctx_capitulos` já tem as 16 leis assim, sem a 15.040
+- [x] Merge (PR 36, 01/01/2027). Sozinho, não muda o site: os vetores de lá continuam os antigos e funcionam
+- [x] Vetores das 17 leis refeitos no PC, com a 15.040, no banco local `leis_contexto`: top 5 de 30, 35 e 27 (soma 92, contra 89 hoje)
+- [ ] Carregar no site, com o sim do André: `C:\backup-leis-rag\2027-01-01-carga-17-leis.jsonl.gz`, pelo `app.transfer` com `--backup`.
+  Antes, decidir se CC, CLT e Lei 8.213 são recoletadas, para fazer uma carga só
 
 ## 29/12/2026 · `feat/trava-citacao` (PR 27 aberto, sem deploy)
 - [x] Trava em código contra citação inventada (`app/citacoes.py`), com o campo novo `citation_check`
