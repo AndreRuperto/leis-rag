@@ -262,7 +262,7 @@ def main():
     parser.add_argument("--path", default="dados/constituicao.md",
                         help="Arquivo ou diretório dentro de dados/")
     parser.add_argument("--limit", type=int, default=50,
-                        help="Máximo de arquivos por execução (padrão: 50)")
+                        help="Máximo de arquivos indexados por execução, sem contar os que já estão em dia (padrão: 50)")
     parser.add_argument("--force", action="store_true",
                         help="Reindexar mesmo quando o SHA-256 não mudou")
     args = parser.parse_args()
@@ -279,8 +279,8 @@ def main():
     with connection() as conn:
         init_db(conn)
         conn.commit()
-        for i, path in enumerate(eligible_files(target)):
-            if i >= args.limit:
+        for path in eligible_files(target):
+            if totals["indexed"] >= args.limit:   # o que já está em dia não gasta o limite
                 break
             try:
                 if not args.force and is_current(conn, path, data_root):
