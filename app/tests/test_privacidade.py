@@ -77,4 +77,4 @@ def test_screen_warns_before_sending_to_the_provider():
     notice = re.search(r'<p id="ai-privacy"[^>]*\bhidden>(.*?)</p>', HTML)[1]
     assert "OpenAI" in notice and "nomes" in notice
     assert HTML.index('id="ai-privacy"') < HTML.index('id="submit-btn"')
-    assert '$("ai-privacy").hidden = isSearch || !providerEnabled' in HTML
+    assert '$("ai-privacy").hidden = !withAi' in HTML

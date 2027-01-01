@@ -220,7 +220,8 @@ const SCRIPT = require("fs").readFileSync(process.argv[2], "utf8");
   const seen = {modes: !get("research-switch").hidden, freeCode: !get("ai-auth-panel").hidden};
   await send();
   await choose("research_modeacervo");
-  Object.assign(seen, {providers: !get("provider-switch").hidden, openaiOff: get("provideropenai").disabled, code: !get("ai-auth-panel").hidden});
+  Object.assign(seen, {providers: !get("provider-switch").hidden, openaiOff: get("provideropenai").disabled, code: !get("ai-auth-panel").hidden,
+    privacy: !get("ai-privacy").hidden && get("ai-privacy").textContent.includes("Anthropic")});
   await send(); seen.beforeCode = sent.length;
   get("ai-access-code").value = "codigo"; await get("ai-unlock").click(); await send();
   console.log(JSON.stringify({...seen, sent}));
@@ -234,6 +235,7 @@ const SCRIPT = require("fs").readFileSync(process.argv[2], "utf8");
     seen = json.loads(run.stdout)
     free, asked = seen.pop("sent")
     # Os guias gratuitos seguem sem código; o código só é pedido quando o coletor vai responder.
-    assert seen == {"modes": True, "freeCode": False, "providers": True, "openaiOff": True, "code": True, "beforeCode": 1}
+    assert seen == {"modes": True, "freeCode": False, "providers": True, "openaiOff": True, "code": True,
+                    "privacy": True, "beforeCode": 1}
     assert free["body"]["provider"] == "openai" and free["code"] is None
     assert asked["body"]["provider"] == "claude" and asked["body"]["research_mode"] == "acervo" and asked["code"] == "codigo"
