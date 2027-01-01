@@ -8,9 +8,12 @@
 - [x] CC e CLT atualizados pelo texto compilado do normas.leg.br (01/01/2027): arts. 441-A a 441-M da CLT e art. 206 do CC. A Lei 8.213
   não mudou na fonte e ficou com a data antiga de propósito. Os avisos da licença-paternidade agora seguem a marca "Vide Lei nº 15.371"
   do texto, e não só a data da coleta. Medição igual: 30, 35 e 27
-- [ ] Merge deste código e publicação. **Tem que vir antes da carga**: com o código antigo, a data nova da CLT apagaria os avisos
-- [ ] Carregar no site, com o sim do André: `C:\backup-leis-rag\2027-01-01-carga-17-leis-recoletadas.jsonl.gz`, pelo `app.transfer` com
-  `--backup`. Depois conferir `art. 473 da CLT`, `art. 757 do código civil` e `contrato de primeiro emprego`
+- [x] Merge e publicação (PR 37). **Tinha que vir antes da carga**: com o código antigo, a data nova da CLT apagaria os avisos
+- [x] Carga no site (01/01/2027, com o sim do André): 17 leis, 7.757 trechos, todos com vetor. Medido no site, por HTTP, top 5 antes e
+  depois: 27 → 30, 36 → 35 e 25 → 27 (soma de 88 para 92 em 147). Avisos dos arts. 473, 392, 592 e 757 conferidos depois da carga
+- Voltar atrás: `C:\backup-leis-rag\2027-01-01-site-antes-das-17-leis.jsonl.gz`, com `importar`, `--backup` e `--remover-outras`
+- [ ] Antes da próxima carga, baixar o consumo de memória do `app.transfer`: o pico foi de 490 MB num teto de 500 MB (nenhum processo caiu).
+  Ideia: ler o arquivo lei por lei, em vez de tudo de uma vez
 - [ ] Quando a fonte trouxer o texto novo da licença-paternidade (CLT e Lei 8.213), recoletar. Ver também a Constituição e as outras 13 leis
 
 ## 29/12/2026 · `feat/trava-citacao` (PR 27 aberto, sem deploy)
@@ -65,7 +68,7 @@ Para publicar:
 
 ## Estado
 - Banco local `leis-rag-aval`: `leis` tem os vetores int8 (os que o app usa); `leis_fp32` guarda os do PyTorch.
-- Site no ar: versão do PR 24 (`c618699153b` em `deploy/railway-slim`), 16 leis, **vetores ligados** (`INSTALL_EMBEDDINGS=1` e
+- Site no ar: versão do PR 24 (`c618699153b` em `deploy/railway-slim`), 16 leis até 01/01/2027 e 17 desde então, **vetores ligados** (`INSTALL_EMBEDDINGS=1` e
   `EMBEDDINGS_ENABLED=1` no `leis-web`). Medido no próprio site, por HTTP, uma rodada:
 
   | Acertos no top 5 | Por palavras | Com vetores | No PC, com vetores |
