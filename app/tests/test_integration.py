@@ -139,3 +139,22 @@ def test_collection_separates_adct_postgresql(tmp_path, monkeypatch):
     finally:
         with connection() as conn:
             conn.execute("DELETE FROM laws WHERE path = %s", (path,))
+
+
+def test_file_without_passages_drops_the_old_text(tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    source = tmp_path / "dados" / "federal" / "lei-esvaziada.md"
+    source.parent.mkdir(parents=True)
+    header = '---\ntitulo: "Lei Esvaziada"\n---\n'
+    source.write_text(header + "Art. 1º Texto antigo.\n", encoding="utf-8")
+    db_path = "dados/federal/lei-esvaziada.md"
+    old_passages = "SELECT count(*) FROM passages p JOIN laws l ON l.id = p.law_id WHERE l.path = %s"
+    with connection() as conn:
+        init_db(conn)
+        try:
+            assert index_file(conn, source, tmp_path / "dados") == ("indexed", 1)
+            source.write_text(header, encoding="utf-8")
+            assert index_file(conn, source, tmp_path / "dados") == ("empty", 0)
+            assert conn.execute(old_passages, (db_path,)).fetchone()[0] == 0
+        finally:
+            conn.execute("DELETE FROM laws WHERE path = %s", (db_path,))
