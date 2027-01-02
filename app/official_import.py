@@ -155,7 +155,7 @@ def download_official(url):
                     if len(raw) < 4000:
                         raise ValueError("Resposta HTML muito pequena para ser legislação")
                     return _decode(raw, response.headers)
-            except (URLError, OSError, TimeoutError) as exc:
+            except (URLError, OSError, TimeoutError, ValueError) as exc:   # ValueError: resposta que não serve
                 last_error = exc
                 print(f"Falha de conexão oficial ({urlparse(address).hostname}, "
                       f"tentativa {attempt + 1}/2): {type(exc).__name__}", flush=True)

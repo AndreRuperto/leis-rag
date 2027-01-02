@@ -127,3 +127,26 @@ def test_download_falls_back_to_second_official_host(monkeypatch):
     assert "Art. 1" in html
     assert len(calls) == 3
     assert calls[-1].startswith("https://www.planalto.gov.br/")
+
+
+@pytest.mark.parametrize("final_url, body", [
+    (None, b"<html><body>erro</body></html>"),                                  # página curta
+    ("https://untrusted.example/x", b"<html><body></body></html>" + b" " * 4500),  # redireciona para fora
+])
+def test_download_tries_other_host_after_unusable_response(monkeypatch, final_url, body):
+    from io import BytesIO
+    from email.message import Message
+
+    calls = []
+
+    def mock_urlopen(request, timeout):
+        calls.append(request.full_url)
+        bad = "presidencia.gov.br" in request.full_url
+        response = BytesIO(body if bad else b"<p>Art. 1: test</p>" + b" " * 4500)
+        response.headers = Message()
+        response.geturl = lambda: (final_url if bad and final_url else request.full_url)
+        return response
+
+    monkeypatch.setattr(importer, "urlopen", mock_urlopen)
+    assert "Art. 1" in importer.download_official("https://presidencia.gov.br/ccivil_03/leis/test.htm")
+    assert calls[-1].startswith("https://www.planalto.gov.br/")
