@@ -209,6 +209,8 @@ def index_file(conn, path, data_root, model=None, force=False):
 
     parsed = parse_document(raw, relative)
     if not parsed["passages"]:
+        # Sem trechos, o texto antigo não pode continuar aparecendo na busca (os trechos saem junto com a lei).
+        conn.execute("DELETE FROM laws WHERE path = %s", (db_path,))
         return "empty", 0
 
     law_id = conn.execute("""

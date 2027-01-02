@@ -16,7 +16,7 @@ from .fila_ia import PROVIDERS, QueueFull, queue
 from .search import (answer_with_evidence, article_notices, collector_answer, collector_task, search,
                      semantic_status)
 from .usage_guard import (ai_configured, authorize_collector_question, authorize_paid_ai, check_access,
-                          check_collector, collector_configured, web_configured)
+                          check_collector, collector_configured, reserve_paid_query, web_configured)
 
 
 log = logging.getLogger(__name__)
@@ -258,7 +258,7 @@ def ask_api(
     try:
         evidence = answer_with_evidence(
             body.question, sources, research_mode=body.research_mode,
-            allow_ai=can_use_ai,
+            allow_ai=can_use_ai, before_ai=reserve_paid_query,
         )
     except OpenAIError as exc:
         # Só tipo e códigos: a mensagem do provedor pode repetir a pergunta ou parte da chave.
