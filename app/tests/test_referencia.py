@@ -24,6 +24,10 @@ CDC = "dados/federal/leis-ordinarias/1990/lei-8078-1990-09-11.md"
     ("CC 186", [(CC, "186")]),
     ("121 do CP", [(CP, "121")]),
     ("art. 157 do CP e art. 5º da CF", [(CP, "157"), (CF, "5")]),
+    ("CDC, art. 6º e CC, art. 186", [(CDC, "6"), (CC, "186")]),
+    ("CDC art. 6º, CC art. 186", [(CDC, "6"), (CC, "186")]),
+    ("art. 6 CDC, art. 186 CC", [(CDC, "6"), (CC, "186")]),
+    ("CP, art. 157 e CF, art. 5º, inciso X", [(CP, "157"), (CF, "5")]),
 ])
 def test_article_and_law(question, expected):
     assert [(path, article) for path, article, _ in references(question)] == expected

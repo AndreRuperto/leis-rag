@@ -63,17 +63,29 @@ def law_name(path):
 
 
 def _law_mentions(text):
-    """(posição, caminho, último): onde cada lei conhecida é citada na pergunta."""
-    found = [(m.start(), CF, True) for m in re.finditer(rf"\b(?:{ADCT})\b", text)]
+    """(posição, caminho, último, fim): onde cada lei conhecida é citada na pergunta."""
+    found = [(m.start(), CF, True, m.end()) for m in re.finditer(rf"\b(?:{ADCT})\b", text)]
     numbers = {number: path for path, (_, number, _) in LAWS.items() if number}
     for path, (_, _, alias) in LAWS.items():
         if alias:
-            found += [(m.start(), path, path == CLT) for m in re.finditer(rf"\b(?:{alias})\b", text)]
+            found += [(m.start(), path, path == CLT, m.end()) for m in re.finditer(rf"\b(?:{alias})\b", text)]
     for m in LAW_NUMBER.finditer(text):
         path = numbers.get(m.group(1).replace(".", ""))
         # Lei citada pelo número e fora da lista também conta: o artigo é dela, não do código citado ao lado.
-        found.append((m.start(), path, path == CLT))
+        found.append((m.start(), path, path == CLT, m.end()))
     return sorted(found, key=lambda item: item[0])
+
+
+def _law_of(text, laws, start, end):
+    """A lei do artigo em text[start:end]: a que vem depois, menos em "CDC, art. 6º e CC", em que é a de antes."""
+    following = next((law for law in laws if law[0] >= start), None)
+    previous = next((law for law in reversed(laws) if law[3] <= start), None)
+    if following and previous:
+        between = text[end:following[0]]
+        joined = not between.strip() or re.search(r"\b[dn][ao]s?\s*$", between)   # "art. 6 CC", "art. 6 da lei"
+        if not joined and not text[previous[3]:start].strip(" ,:;-"):
+            return previous
+    return following or laws[-1]
 
 
 def asked_articles(question, limit=3):
@@ -82,13 +94,13 @@ def asked_articles(question, limit=3):
     found = []
     laws = _law_mentions(text)
     if laws:
-        articles = [(m.start(), m.group(1), m.group(2)) for m in ARTICLE.finditer(text)]
+        articles = [(m.start(), m.group(1), m.group(2), m.end()) for m in ARTICLE.finditer(text)]
         short = SHORT.fullmatch(text.strip(" ?.!"))
         if not articles and short:
             groups = [g for g in short.groups()]
-            articles = [(0, groups[0] or groups[2], groups[1] if groups[0] else groups[3])]
-        for position, number, suffix in articles:
-            _, path, last = next((law for law in laws if law[0] >= position), laws[-1])
+            articles = [(0, groups[0] or groups[2], groups[1] if groups[0] else groups[3], 0)]
+        for position, number, suffix, end in articles:
+            _, path, last, _ = _law_of(text, laws, position, end)
             if path:
                 found.append((path, number.replace(".", "") + (suffix or "").upper(), last))
     return list(dict.fromkeys(found))[:limit]
