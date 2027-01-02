@@ -557,7 +557,7 @@ def collector_answer(answer, sources):
     return _verified(_message(answer.strip(), ai=True), sources)
 
 
-def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=True):
+def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=True, before_ai=None):
     """Responde com pesquisa externa independente do número de trechos locais.
 
     Modos:
@@ -638,7 +638,10 @@ def answer_with_evidence(question, sources, *, research_mode="auto", allow_ai=Tr
         }]
         params["tool_choice"] = "required"
 
-    response = OpenAI(timeout=45).responses.create(**params)
+    client = OpenAI(timeout=45)
+    if before_ai:   # só aqui é certo que a chamada paga vai acontecer
+        before_ai()
+    response = client.responses.create(**params)
     answer = (getattr(response, "output_text", "") or "").strip()
     citations = _web_citations(response) if use_web else []
     if use_web and not citations:

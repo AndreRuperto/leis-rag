@@ -125,10 +125,9 @@ def check_collector(authorization: str | None):
 
 
 def authorize_paid_ai(request: Request, access_token: str | None):
-    """Autoriza e reserva uma consulta paga antes de chamar o provedor.
+    """Autoriza a consulta paga: código de acesso e limite por minuto. A cota diária é de reserve_paid_query.
 
-    Falha fechada: sem segredo privado não há chamada paga; proteção de
-    quota transacional no PostgreSQL para múltiplas réplicas/reinícios.
+    Falha fechada: sem segredo privado não há chamada paga.
     """
     if not ai_configured():
         raise HTTPException(
@@ -139,6 +138,13 @@ def authorize_paid_ai(request: Request, access_token: str | None):
 
     remote = request.client.host if request.client else "unknown"
     _rate_limit(remote)
+
+
+def reserve_paid_query():
+    """Reserva uma consulta da cota diária, logo antes de chamar o provedor.
+
+    Proteção de quota transacional no PostgreSQL para múltiplas réplicas/reinícios.
+    """
     max_per_day = _bounded_int("LEGAL_AI_DAILY_LIMIT", 25, 1, 500)
     with connection() as conn:
         row = conn.execute("""
